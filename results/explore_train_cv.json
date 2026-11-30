@@ -1,0 +1,48 @@
+{
+ "note": "training patients only, 5-fold CV grouped by patient; NOT test results",
+ "sensors": {
+  "motion (phone)": {
+   "tonic-clonic detected": "36/41",
+   "tonic-clonic %": 87.8,
+   "tonic-clonic median latency s": 57.0,
+   "all seizures %": 7.8,
+   "false alarms / 24 h": 2.0
+  },
+  "motion + heart rate": {
+   "tonic-clonic detected": "33/41",
+   "tonic-clonic %": 80.5,
+   "tonic-clonic median latency s": 59.0,
+   "all seizures %": 17.3,
+   "false alarms / 24 h": 2.0
+  }
+ },
+ "personalisation": {
+  "tonic-clonic": {
+   "patients": 27,
+   "seizures": 129,
+   "one threshold for all: detected %": 29.5,
+   "threshold per profile: detected %": 29.5,
+   "threshold": 0.9488
+  },
+  "focal-motor": {
+   "patients": 38,
+   "seizures": 331,
+   "one threshold for all: detected %": 3.6,
+   "threshold per profile: detected %": 3.6,
+   "threshold": 0.9449
+  },
+  "focal-nonmotor": {
+   "patients": 22,
+   "seizures": 177,
+   "one threshold for all: detected %": 0.0,
+   "threshold per profile: detected %": 0.0,
+   "threshold": 0.9472
+  },
+  "overall": {
+   "one threshold: all seizures %": 7.8,
+   "one threshold: FA/24h": 2.0,
+   "per profile: all seizures %": 7.8,
+   "per profile: FA/24h": 1.99
+  }
+ }
+}
