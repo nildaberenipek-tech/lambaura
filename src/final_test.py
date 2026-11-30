@@ -13,11 +13,15 @@ Fixed before any test result was seen (see the git history of this file):
   for all seizures, tonic-clonic (focal to bilateral), other motor, non-motor/unknown, asleep, awake.
 - 95 % confidence intervals: bootstrap over test PATIENTS (2000 resamples, seed 42).
 - Writes results/final_test.json, results/final_test.md, results/final_test_latency.png.
+- Reports every seizure that could not be evaluated because its recording has no motion file,
+  and records the model's SHA-256 and the git commit, so the tested model can be verified.
 - Refuses to run a second time (results/final_test.json exists) unless --i-know-this-is-a-rerun,
   and any rerun must be reported in the README.
 """
 import argparse
 import glob
+import hashlib
+import subprocess
 import json
 import os
 import sys
@@ -109,11 +113,20 @@ def main():
     test, test_subs = load("train" if a.dry_run_on_train else "test")
     seizures = seizure_table(test_subs)
     test["p"] = score_trees(model, test[model["features"]].to_numpy())
+    # seizures whose recording has no motion data cannot be evaluated: count and list them, never drop silently
+    have = set(zip(test["sub"], test["run"].astype(int)))
+    no_motion = seizures[[(s_, int(r_)) not in have for s_, r_ in zip(seizures["sub"], seizures["run"])]]
     print(f"TEST: {test['sub'].nunique()} patients with motion data, {len(test) * 5 / 3600:.0f} h", flush=True)
 
     rng = np.random.default_rng(CFG["seed"])
-    results = {"model": model["name"], "trained_on": model["trained_on"], "test_patients_with_motion": int(test["sub"].nunique()),
-               "seizures_in_test_set": int(len(seizures)), "operating_points": {}}
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    results = {"model": model["name"], "trained_on": model["trained_on"],
+               "model_sha256": hashlib.sha256(open("app/model.json", "rb").read()).hexdigest(), "git_commit": commit,
+               "test_patients_with_motion": int(test["sub"].nunique()),
+               "seizures_in_test_patients": int(len(seizures)),
+               "seizures_without_motion_data": int(len(no_motion)),
+               "seizures_without_motion_data_types": no_motion["sz_type"].value_counts().to_dict(),
+               "operating_points": {}}
     for name, thr in [("app default (<= 2 FA/24h on train)", model["thresholds"]["fa_2_per_day"]),
                       ("<= 1 FA/24h on train", model["thresholds"]["fa_1_per_day"]),
                       ("<= 4 FA/24h on train", model["thresholds"]["fa_4_per_day"])]:
@@ -140,7 +153,10 @@ def write_markdown(r):
                 + (f"{lat:.0f}" if lat is not None else "-") + " |")
     lines = ["# Final test (locked test patients, run once)", "",
              f"Model: {r['model']}, {r['trained_on']}.",
-             f"Test patients with motion data: {r['test_patients_with_motion']}. 95 % CIs: bootstrap over patients.", ""]
+             f"Test patients with motion data: {r['test_patients_with_motion']}. 95 % CIs: bootstrap over patients.",
+             f"Seizures in these patients: {r['seizures_in_test_patients']}, of which {r['seizures_without_motion_data']} could not be "
+             f"evaluated because their recording has no motion file ({r['seizures_without_motion_data_types']}).",
+             f"Model SHA-256: `{r['model_sha256']}`, git commit `{r['git_commit']}`.", ""]
     for name, m in list(r["operating_points"].items()) + [("baseline: motion power rule (<= 2 FA/24h on train)", r["baseline_motion_rule"])]:
         fa = m["false_alarms"]
         lines += [f"## {name}", "",
