@@ -1,4 +1,10 @@
-# Beside
+# Lambaura
+
+**Why the name.** *Epilepsy* comes from the Greek *epilambanein*, "to seize" (*epi-* + *lambanein*,
+"to take") [5]. **Lambaura** joins *lambanein* with *aura*, the warning many people feel before a seizure:
+the app's job is to catch the seizure so that someone can come.
+
+Try it on a phone: https://nildaberenipek-tech.github.io/lambaura/app/
 
 > **We do not predict seizures. We detect them, and get a person to the patient's side.**
 > Research prototype for the AI for Medicine Hackathon. **Not a medical device.**
@@ -110,6 +116,7 @@ TODO (e.g. emergency-number integration, home validation study, wrist-sensor dat
    epilepsy monitoring units (MORTEMUS): a retrospective study. *Lancet Neurol* 2013;12:966-977
    (cited in [2]).
 4. SeizeIT2 dataset, see [ATTRIBUTION.md](ATTRIBUTION.md).
+5. Merriam-Webster Dictionary, "epilepsy", etymology. https://www.merriam-webster.com/dictionary/epilepsy
 
 ## AI use
 

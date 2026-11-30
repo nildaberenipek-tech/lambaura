@@ -1,6 +1,6 @@
-# Beside Band: hardware roadmap
+# Lambaura Band: hardware roadmap
 
-**Status: plan only. Not built, not tested.** The hackathon version of Beside uses only the
+**Status: plan only. Not built, not tested.** The hackathon version of Lambaura uses only the
 phone. This document describes the low-cost chest band we plan to build afterwards.
 
 ## Why a chest band
@@ -46,14 +46,14 @@ a subscription.
 ## Data path and software integration
 
 ```
- Beside Band (ESP32)                      Phone (Beside web app)
+ Lambaura Band (ESP32)                      Phone (Lambaura web app)
  accelerometer 25 Hz ----+
  ECG 256 Hz -> R-peaks --+--> BLE packets --> Web Bluetooth --> same window features
                          |   (1 per second)                    same trees (model.json)
  battery level ----------+                                    same alarm rule + countdown
 ```
 
-- The app gets a **sensor source** setting: `phone motion` (today) or `Beside Band`.
+- The app gets a **sensor source** setting: `phone motion` (today) or `Lambaura Band`.
   Everything after the raw signal (10 s windows, per-person normalisation, the tree model,
   the alarm rule, the countdown, the messages) is shared, so the band adds no second detector.
 - The band sends acceleration at 25 Hz (the SeizeIT2 rate) and beat times; the phone does the
