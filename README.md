@@ -1,26 +1,41 @@
 # Lambaura
 
+**A free, open-source night-time alarm for convulsive seizures, for people with epilepsy who sleep alone.**
+Research prototype for the AI for Medicine Hackathon. **Not a medical device.**
+
+> We do not predict seizures. We detect them, and get a person to the patient's side.
+
+- **Try it on a phone:** https://nildaberenipek-tech.github.io/lambaura/app/
+  (Real recording: plays a hospital night of a patient the model never saw, and shows when the alarm goes off.)
+- **Result on locked test patients (run once):** 10 of 11 tonic-clonic seizures detected
+  (91 %, 95 % CI 67-100), median 56 s after onset, 2.15 false alarms per 24 h. [Evaluation](#evaluation-locked-test-set-run-once)
+
 **Why the name.** *Epilepsy* comes from the Greek *epilambanein*, "to seize" (*epi-* + *lambanein*,
-"to take") [5]. **Lambaura** joins *lambanein* with *aura*, the warning many people feel before a seizure:
-the app's job is to catch the seizure so that someone can come.
+"to take") [5]. **Lambaura** joins *lambanein* with *aura*, the warning many people feel before a
+seizure: the app's job is to catch the seizure so that someone can come.
 
-Try it on a phone: https://nildaberenipek-tech.github.io/lambaura/app/
+## What the app does
 
-> **We do not predict seizures. We detect them, and get a person to the patient's side.**
-> Research prototype for the AI for Medicine Hackathon. **Not a medical device.**
-
-An open-source phone app for people with epilepsy who live alone. It watches movement (and
-heart rate where available) during sleep, uses a seizure profile entered by the doctor to set
-personal alarm rules, lets the patient say a private code word when they feel an aura, and
-sends a location message to chosen contacts if they do not answer an "Are you OK?" countdown.
-
-*Status: day 1 of development. Sections marked TODO will be filled with held-out results.*
+1. **Sleep mode.** The phone's motion sensor feeds a seizure detector that runs on the phone
+   (`app/detector.js`, model in `app/model.json`). Nothing is sent to a server.
+2. **Instant heads-up.** When the detector fires, the chosen contacts get a notification at once
+   ("possible seizure, asking them now"), and the phone asks **"Are you OK?"** (20 s by default).
+3. **No answer: emergency.** Contacts get a message with time, address and map location
+   (automatically through the free ntfy app, or SMS/WhatsApp). The phone speaks first-aid
+   instructions out loud for anyone nearby, and shows a one-tap call button with a script to read.
+4. **Aura.** One tap (or, with the phone locked, a Siri/Bixby/Google Assistant routine named after
+   the patient's code word) tells contacts and starts a 60 s check-in; detection becomes more
+   sensitive for 10 minutes.
+5. **Doctor's profile** (seizure type, usual length), **seizure log**, optional **aftercare questions**
+   (how do you feel, possible triggers, medication), a private **diary** with a 0-10 stress scale,
+   and a **report for the doctor** (summary + spreadsheet), shared only when the patient chooses.
+6. English and Turkish; calm display; no flashing anywhere; spoken alerts can be switched off for
+   people whose seizures can be triggered by sound.
 
 ## The problem
 
 - Epilepsy affects around 50 million people worldwide, and about 5 million are diagnosed each year [1].
-- Sudden unexpected death in epilepsy (SUDEP) affects about 1 in 1,000 adults with epilepsy each
-  year [2].
+- Sudden unexpected death in epilepsy (SUDEP) affects about 1 in 1,000 adults with epilepsy each year [2].
 - The presence and frequency of generalized tonic-clonic seizures (GTCS) is a major risk factor:
   people with 3 or more GTCS per year have a 15-fold increased risk of SUDEP. In epilepsy
   monitoring units, a GTCS was always the event that preceded SUDEP [2, 3]. Nocturnal seizures may
@@ -33,52 +48,65 @@ sends a location message to chosen contacts if they do not answer an "Are you OK
 - People who live alone have no one in the room. Existing alternatives (medical watches,
   subscriptions, seizure dogs) cost money that many patients do not have.
 
-**What we claim and what we do not.** We try to make a night-time precaution cheap and open
-source: detect a probable convulsive seizure and get a person to check on the patient. We do
-**not** claim the app prevents SUDEP; no study has tested that for this app.
-
-## Quick start (reproduce)
-
-```bash
-python -m pip install --user -r requirements.txt
-python src/download_data.py --labels             # seizure labels for all 125 patients (~3 MB)
-python src/make_split.py                         # locks the patient-level test set (seed 42)
-python src/download_data.py --sub 031 --run 03   # one night of ECG + motion (~80 MB)
-python src/plot_seizure.py                       # -> results/seizure_sub-031_run-03.png
-```
+**What we claim and what we do not.** We try to make a night-time precaution cheap and open source:
+detect a probable convulsive seizure and get a person to check on the patient. We do **not** claim
+the app prevents SUDEP; no study has tested that for this app.
 
 ## Data
 
-SeizeIT2 (OpenNeuro ds005873 v1.1.0, CC0): 125 patients, 883 annotated seizures,
-~11,600 hours of wearable recordings from 5 European epilepsy monitoring units.
-We use the single-lead ECG (256 Hz) and the 3-axis accelerometers (25 Hz) of the chest and
-neck sensors. Seizure labels come from video-EEG review by clinicians.
+SeizeIT2 (OpenNeuro ds005873 v1.1.0, CC0) [4]: 125 patients, 883 annotated seizures, ~11,600 hours of
+wearable recordings from 5 European epilepsy monitoring units. Seizure labels come from video-EEG
+review by clinicians. We use the 3-axis accelerometer on the chest (25 Hz; the one on the back of
+the neck when the chest one is missing). For exploratory analyses we also use the single-lead ECG
+(256 Hz) and the deltoid EMG (256 Hz). Some recordings have no motion file; they are reported, not dropped silently.
 
 ![One real seizure](results/seizure_sub-031_run-03.png)
 
-*A held-out test patient (sub-031): a focal-to-bilateral tonic-clonic seizure during sleep.
-Heart rate rises from a median of 58 to ~140 beats/min, and 2-8 Hz movement power is about
-100x the level of the minutes before. This figure was used only for visual inspection; no
-threshold was tuned on this patient.*
+*Test patient sub-031: a focal-to-bilateral tonic-clonic seizure during sleep. Heart rate rises from a
+median of 58 to ~140 beats/min, and 2-8 Hz movement power is about 100x the level of the minutes before.*
+
+## Method
+
+1. **Windows.** 10 s windows every 5 s. All filters are causal (forward only) and all context uses the
+   past only, exactly as on a phone (`src/stream_features.py`).
+2. **Features (8).** Movement power in 2-8 Hz and 0.3-2 Hz, standard deviation and line length, each
+   expressed **relative to the same person's previous hour** (sensor scale differs by orders of
+   magnitude between people; a first model without this failed completely); rhythm (share of power at
+   the dominant frequency, and that frequency); change of posture over the last 2 minutes.
+3. **Model.** Gradient-boosted trees (150 trees, depth 4, scikit-learn), trained on training patients only.
+   Exported to JSON and run in the browser; Python and JavaScript agree to 2e-16 on a synthetic night
+   and on an 18-hour real training night (`tests/test_parity.py`, `tests/test_parity_real.py`).
+4. **Alarm rule.** Alarm after 2 windows in a row above the threshold; then no new alarm for 120 s.
+   Threshold chosen on training patients (cross-validation) for at most 2 false alarms per 24 h.
+
+Baselines and alternatives tried on training patients (5-fold CV grouped by patient, at most
+2 false alarms / 24 h; `results/baselines_train_cv.csv`, `results/phone_model_train_cv.csv`):
+
+| Detector (training CV) | Tonic-clonic detected |
+|---|---|
+| Movement power threshold | 5 % |
+| Heart-rate rise threshold | 50 % |
+| Logistic regression, movement | 2 % |
+| Logistic regression, movement + heart rate | 50 % |
+| Trees, movement (older offline features) | 75 % |
+| **Trees, movement, phone-identical features (the app)** | **88 %** (36/41) |
 
 ## Evaluation protocol (fixed before any modelling)
 
-- **Patient-level split**, seed 42, stratified by whether a patient had a tonic-clonic (f2b)
-  seizure: 94 train patients (707 seizures, 44 f2b) / 31 test patients (176 seizures, 11 f2b).
-  Saved in `configs/split.json`. Test patients are never used for training or tuning;
-  the final test is run once.
-- Windows: 10 s, 50 % overlap.
-- Metrics: sensitivity per seizure (%), false alarms per 24 h, detection latency (s),
-  reported per seizure type and asleep vs awake, with patient-level bootstrap 95 % CIs.
-- Baselines: motion threshold only, heart rate only, motion + heart rate.
-- The final test script (`src/final_test.py`) was committed before it was run; it records the
+- **Patient-level split**, seed 42, stratified by whether a patient had a tonic-clonic seizure:
+  94 training patients (707 seizures, 44 tonic-clonic) / 31 test patients (176 seizures, 11 tonic-clonic).
+  Saved in `configs/split.json` on day 1. Test patients were never used for training or tuning.
+- **Event matching:** a seizure counts as detected if an alarm goes off between 30 s before its onset and
+  60 s after its end; every other alarm is a false alarm. Windows during impedance checks are ignored.
+- **Metrics:** sensitivity per seizure, false alarms per 24 h, latency from onset; by seizure type and
+  asleep/awake; 95 % confidence intervals by bootstrap over patients (2,000 resamples, seed 42).
+- `src/final_test.py` was committed **before** it was run, and it refuses to run twice. It records the
   SHA-256 of `app/model.json` and the git commit in `results/final_test.json`.
 
 ## Evaluation: locked test set, run once
 
-Phone motion model (`app/model.json`, the exact model the app runs), app default threshold
-(chosen on training patients for at most 2 false alarms per 24 h). 30 test patients with motion
-data, 2,909 hours. 95 % confidence intervals: bootstrap over patients.
+Phone motion model (`app/model.json`, the exact model the app runs), app default threshold.
+30 test patients with motion data, 2,909 hours.
 
 | Seizures | Detected | Sensitivity [95% CI] | Median latency |
 |---|---|---|---|
@@ -90,73 +118,134 @@ data, 2,909 hours. 95 % confidence intervals: bootstrap over patients.
 
 **False alarms: 2.15 per 24 h [1.45-3.05]** (261 in 2,909 h; the training-set target was 2).
 
-Other operating points (same test, same model): at most 1 false alarm/24 h on train gave
-9/11 tonic-clonic (82 %) with 1.17 false alarms/24 h; at most 4 gave 10/11 (91 %) with 3.80.
-The single-feature baseline (movement power rule) detected 0/11 tonic-clonic seizures.
-Full tables: `results/final_test.md`; every seizure: `results/final_test_per_seizure.csv`.
+- Other operating points (same test, same model): the "at most 1 false alarm/24 h" threshold gave 9/11
+  tonic-clonic (82 %) with 1.17 false alarms/24 h; "at most 4" gave 10/11 (91 %) with 3.80.
+- The single-feature baseline (movement power rule) detected 0/11 tonic-clonic seizures.
+- **Per patient** (`results/final_test_per_patient.md`): every tonic-clonic seizure was detected in 8 of
+  the 9 patients who had one. False alarms per 24 h: median 1.79 across the 30 patients; the 3 patients
+  with the most false alarms account for 88 of the 261.
+- Full tables: `results/final_test.md`; every seizure: `results/final_test_per_seizure.csv`.
 
 ![Alarm latency, final test](results/final_test_latency.png)
 
 **How to read this.**
 - The app is built for convulsive (tonic-clonic) seizures, and that is where it works: 10 of 11.
   With only 11 such seizures the interval is wide (67-100 %); a larger test is needed.
-- Latency is measured from the clinicians' seizure onset. Focal-to-bilateral seizures start
-  without movement, so part of the ~56 s passes before there is anything to detect. One seizure
-  lasting 8 minutes was caught only after 425 s. The missed one lasted 45 s.
-- Seizures without strong movement are mostly not detected. That is expected for a movement
-  sensor; we do not claim to detect them.
-- 4 seizures in the test patients could not be evaluated because their recordings have no motion file.
-- Two of the 11 tonic-clonic seizures come from sub-024; one of these nights was seen before the
-  test by mistake (see "Deviations" below). Without that night the result is 9 / 10.
-- **These numbers are for a sensor on the chest (SeizeIT2), in hospital.** A phone lying on a
-  mattress has not been tested.
-
+- Latency is measured from the clinicians' seizure onset. Focal-to-bilateral seizures start without
+  movement, so part of the ~56 s passes before there is anything to detect. One seizure lasting 8
+  minutes was caught only after 425 s. The missed one lasted 45 s.
+- Seizures without strong movement are mostly not detected. That is expected for a movement sensor;
+  we do not claim to detect them.
+- 4 seizures in the test patients could not be evaluated because their recordings have no motion file
+  (all non-motor).
+- Two of the 11 tonic-clonic seizures come from sub-024; one of these nights was seen before the test by
+  mistake (see "Deviations" below). Without that night the result is 9 / 10.
+- **These numbers are for a sensor on the chest (SeizeIT2), in hospital.** A phone lying on a mattress
+  or in a pocket has not been tested.
 
 ## Deviations from the evaluation protocol
 
-We list every time the locked test set was touched before the final evaluation:
+Every time the locked test set was touched before the final evaluation:
 
 1. **Day 1, sub-031 (test patient):** one night was plotted to look at the signals
    (`results/seizure_sub-031_run-03.png`). No model existed yet.
-2. **Day 1-2, sub-024 run-07 (test patient), by mistake:** we believed sub-024 was a training
-   patient and used this night to check that the feature code ran, and later to compare the Python
-   and JavaScript detectors on real data. In doing so we saw the detector's output on this one night
-   (the tonic-clonic seizure was detected; one false alarm in 19 h). **No model was trained on it,
-   and no threshold or model setting was changed because of it.** Two small changes to the feature
-   code were made at that time (a noise floor for the standard deviation, and "no rhythm" for flat
-   windows); both were made because Python and JavaScript disagreed on flat windows, not because
-   of detection performance. The night stays in the test set: removing it after seeing a good
-   result would bias the estimate. Since then, `tests/test_parity_real.py` and
-   `src/make_replay.py` refuse test patients.
+2. **Day 1-2, sub-024 run-07 (test patient), by mistake:** we believed sub-024 was a training patient and
+   used this night to check that the feature code ran, and later to compare the Python and JavaScript
+   detectors on real data. In doing so we saw the detector's output on this one night (the tonic-clonic
+   seizure was detected; one false alarm in 19 h). **No model was trained on it, and no threshold or model
+   setting was changed because of it.** Two small changes to the feature code were made at that time (a
+   noise floor for the standard deviation, and "no rhythm" for flat windows); both were made because
+   Python and JavaScript disagreed on flat windows, not because of detection performance. The night stays
+   in the test set: removing it after seeing a good result would bias the estimate. Since then,
+   `tests/test_parity_real.py` refuses test patients.
 
-## Limitations (known on day 1)
+After the final test, the app's "Real recording" screen was switched to test patient sub-031
+(`src/make_replay.py --allow-test`), and the per-patient table was computed from the same predictions.
 
-- Most SeizeIT2 seizures are focal; the app's main target (nocturnal tonic-clonic seizures)
-  is only 55 of 883 events (11 in our test set), so those confidence intervals will be wide.
-- Recorded in hospitals, with sensors on the chest and the back of the neck. A phone on a
-  mattress or a wrist watch sees different signals. Not validated at home.
-- Motion artefacts corrupt beat-to-beat heart rate during convulsions (see grey trace above).
+<!-- EXPLORATORY -->
+
+## Limitations
+
+- **Small target group.** Only 55 of 883 SeizeIT2 seizures are tonic-clonic; 11 in our test set.
+- **Hospital, chest sensor.** Recorded in epilepsy monitoring units, with the sensor taped to the chest.
+  Patients were often awake and moving in a hospital, which differs from a bedroom at night. A phone on a
+  mattress sees a damped signal; we have not measured how much worse it is.
+- **No home data.** False alarms at home, at night, are unknown. Our 2.15 per 24 h includes daytime.
+- **Who is in the data.** SeizeIT2 lists sex but not age or ethnicity in its public participant file; we
+  cannot say whether children or older adults are represented. Not validated for children.
+- **Web app limits.** On iPhone the screen must stay on and the phone must be charging, because a
+  locked iPhone pauses web pages. A website cannot send SMS by itself or call an emergency number; ntfy
+  sends alerts automatically, SMS/WhatsApp need a tap. The code word works with the phone locked only
+  through the phone's assistant (Siri, Bixby, Google Assistant), and we have not tested it widely.
+- **Heart rate during convulsions** is corrupted by motion artefacts (grey trace in the figure above).
 
 ## Who benefits, and who could be harmed
 
-TODO
+**Who benefits**
+- People with tonic-clonic seizures who sleep alone and cannot afford a medical watch or a seizure dog.
+- Families and partners: they can sleep instead of checking every few hours, and are woken when it matters.
+- Doctors: an objective log of night-time alarms, which patients often cannot report themselves.
+
+**Who could be harmed, and what we do about it**
+
+| Risk | Who | What we did |
+|---|---|---|
+| **Missed seizure, false sense of safety** (1 of 11 missed in test; the true miss rate could be up to ~1 in 3) | Patient | "Not a medical device" on every screen and in the first-run consent; the app does not replace the doctor's safety plan; non-motor seizures are stated as not detected. |
+| **False alarms** (about 2 per 24 h in hospital data) lead to alarm fatigue, contacts stop responding, needless emergency calls | Contacts, patient, emergency services | A check-in before any emergency message; the emergency number is never called automatically; "all OK" message when the patient answers; false alarms are logged so the doctor can see them. |
+| Spoken alerts startle a person after a seizure, or trigger seizures in sound-sensitive epilepsy | Patient | Calm voice, only after no answer; can be switched off in the doctor's section. |
+| Privacy: location and health data | Patient | Everything stays on the phone; reports leave only when the patient shares them; ntfy alerts use a random family code and the app explains that anyone with the code can read them. |
+| People whose seizures do not involve strong movement get little benefit | Patients with focal non-motor seizures | Stated in the app and README; the doctor's seizure-type field is shown first. |
+| Phone screen on all night: battery, heat | Patient | Dark screen, charging reminder. |
 
 ## With another month
 
-TODO (e.g. emergency-number integration, home validation study, wrist-sensor data)
+1. **Lambaura band: a chest band (~20-30 USD) with motion, ECG and EMG** (`HARDWARE.md`). It matches the
+   sensor the model was trained on, and on iPhone a Bluetooth band can keep working with the screen locked.
+2. **Caregiver app**: patient and caregiver modes in the same app, paired by QR code, free push
+   notifications with an alarm sound (no SMS costs).
+3. **Native apps**: background monitoring on Android with the code word listened for while locked; iOS
+   Critical Alerts for caregivers (needs Apple approval).
+4. **A new test set**: an external dataset or, with ethics approval, our own recordings, because the
+   current test set has been used.
+5. **Home study** (with ethics approval): false alarms per night with a phone on the mattress and with the band.
+6. **Fewer false alarms**: night-only operation and adaptation to each person over their first nights.
+7. **Emergency services**: where countries offer a data or text channel to emergency numbers, send the
+   alert there directly.
+
+## Reproduce
+
+Python 3.13, packages in `requirements.txt`; Node 22 for the parity tests. Seeds and settings are in
+`configs/default.json`. Raw data is downloaded on the fly and deleted after feature extraction.
+
+```bash
+python -m pip install --user -r requirements.txt
+python src/download_data.py --labels                       # labels for all 125 patients (~3 MB)
+python src/make_split.py                                   # patient split, seed 42 (refuses if it already exists)
+PYTHONPATH=src python src/extract_stream.py --split train  # phone-identical features (downloads ~25 GB, deletes as it goes)
+PYTHONPATH=src python src/phone_model.py                   # CV thresholds + app/model.json
+python tests/test_parity.py                                # Python vs JavaScript, synthetic night
+python tests/test_parity_real.py                           # Python vs JavaScript, a real training night
+PYTHONPATH=src python src/extract_stream.py --split test
+PYTHONPATH=src python src/final_test.py --i-know-this-is-a-rerun   # the final test (already run once)
+PYTHONPATH=src python src/per_patient.py
+```
+
+Older baselines (`results/baselines_train_cv.csv`): `src/extract_features.py --split train`, then
+`src/baselines.py`. Exploratory analyses: `src/extract_emg.py`, then `src/explore_train_cv.py --emg`.
 
 ## References
 
 1. World Health Organization. Epilepsy fact sheet. https://www.who.int/news-room/fact-sheets/detail/epilepsy
-2. American Academy of Neurology and American Epilepsy Society. Practice guideline: Sudden
-   unexpected death in epilepsy incidence rates and risk factors. *Neurology*, published online
-   24 April 2017 (print issue 25 April 2017). Summary for clinicians: AAN.com/guidelines.
-3. Ryvlin P, Nashef L, Lhatoo SD, et al. Incidence and mechanisms of cardiorespiratory arrests in
-   epilepsy monitoring units (MORTEMUS): a retrospective study. *Lancet Neurol* 2013;12:966-977
-   (cited in [2]).
+2. American Academy of Neurology and American Epilepsy Society. Practice guideline: Sudden unexpected death
+   in epilepsy incidence rates and risk factors. *Neurology*, published online 24 April 2017 (print issue
+   25 April 2017). Summary for clinicians: AAN.com/guidelines.
+3. Ryvlin P, Nashef L, Lhatoo SD, et al. Incidence and mechanisms of cardiorespiratory arrests in epilepsy
+   monitoring units (MORTEMUS): a retrospective study. *Lancet Neurol* 2013;12:966-977 (cited in [2]).
 4. SeizeIT2 dataset, see [ATTRIBUTION.md](ATTRIBUTION.md).
 5. Merriam-Webster Dictionary, "epilepsy", etymology. https://www.merriam-webster.com/dictionary/epilepsy
 
+Code, data and tools used are listed with licences in [ATTRIBUTION.md](ATTRIBUTION.md).
+
 ## AI use
 
-TODO
+TODO (written by the team)
