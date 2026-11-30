@@ -14,7 +14,7 @@
     "Motion": "Hareket",
     "To notice the rhythmic jerking of a convulsive seizure while you sleep.": "Uyurken kasılmalı bir nöbetin ritmik sarsıntılarını fark etmek için.",
     "Location": "Konum",
-    "Only sent in an emergency, so your people know where to come.": "Sadece acil durumda gönderilir, yakınların nereye geleceğini bilsin diye.",
+    "Sent to your people in an alert so they know where to come. You choose when in Settings.": "Uyarıda yakınlarına gönderilir, nereye geleceklerini bilsinler diye. Ne zaman gönderileceğini Ayarlar'da sen seçersin.",
     "Microphone": "Mikrofon",
     "Only when you turn on listening for your code word. Nothing is recorded.": "Sadece kod kelimeni dinlemeyi açtığında. Hiçbir şey kaydedilmez.",
     "Your log": "Kayıtların",
@@ -327,6 +327,22 @@
     "So family can call you": "Yakınların seni arayabilsin diye",
     "Make a new family code": "Yeni aile kodu oluştur",
     "Your family will need to pair again with the new code. Continue?": "Yakınlarının yeni kodla tekrar eşleşmesi gerekecek. Devam edilsin mi?",
+
+    "Share my location with my people": "Konumumu yakınlarımla paylaş",
+    "Never": "Hiç paylaşma",
+    "Only in an alert": "Sadece uyarıda",
+    "In an alert, and when I start sleep mode": "Uyarıda ve uyku modunu açtığımda",
+    "I'm at home now: remember this place": "Şu an evdeyim: bu yeri hatırla",
+    "Finding your location...": "Konumun bulunuyor...",
+    "Could not get your location. Check that location is allowed for this site.": "Konumun alınamadı. Bu site için konum izninin açık olduğunu kontrol et.",
+    "Home is not saved yet. Your people will see your location but not whether you are at home.": "Ev henüz kaydedilmedi. Yakınların konumunu görür ama evde olup olmadığını bilemez.",
+    "Home saved. Alerts will say whether you are at home.": "Ev kaydedildi. Uyarılar evde olup olmadığını söyleyecek.",
+    "not shared": "paylaşılmadı",
+    "Where": "Nerede",
+    "When you call the emergency number, say": "Acil numarayı ararken şunu söyle",
+    "Copy": "Kopyala",
+    "Location not shared.": "Konum paylaşılmadı.",
+    "the person I look after": "baktığım kişi",
 
     "Dr. ...": "Dr. ..."
   };

@@ -202,7 +202,7 @@
   <p class="muted">At night, Lambaura watches for the strong movements of a seizure and gets the people you choose to check on you. For that it needs a few permissions. You can turn them off later in your phone settings.</p>
   <div class="card">
     <div class="perm"><div class="bullet"></div><div><strong>Motion</strong><div class="small muted">To notice the rhythmic jerking of a convulsive seizure while you sleep.</div></div></div>
-    <div class="perm"><div class="bullet"></div><div><strong>Location</strong><div class="small muted">Only sent in an emergency, so your people know where to come.</div></div></div>
+    <div class="perm"><div class="bullet"></div><div><strong>Location</strong><div class="small muted">Sent to your people in an alert so they know where to come. You choose when in Settings.</div></div></div>
     <div class="perm"><div class="bullet"></div><div><strong>Microphone</strong><div class="small muted">Only when you turn on listening for your code word. Nothing is recorded.</div></div></div>
     <div class="perm"><div class="bullet"></div><div><strong>Your log</strong><div class="small muted">Kept on this phone. It only leaves when you share a report.</div></div></div>
   </div>
@@ -250,6 +250,7 @@
       <div style="font-weight:700;font-size:19px" id="cgTitle">Watching over</div>
       <span class="pill" id="cgStatus">Sleep mode: unknown</span>
       <div class="conn" id="cgConn" style="margin-top:6px">Connecting...</div>
+      <div class="small muted" id="cgLastLoc"></div>
     </div>
   </div>
   <div class="card">
@@ -274,6 +275,15 @@
   <a class="btn btn-soft" id="cgCallPt" href="#" style="display:none">Call</a>
   <a class="btn btn-soft" id="cgMap" target="_blank" rel="noopener" style="display:none">Open the map</a>
   <a class="btn btn-danger" id="cgCall" href="tel:112">Call 112</a>
+  <div class="card" id="cgWhere">
+    <strong>Where</strong>
+    <p class="small" id="cgWhereText" style="margin-top:6px"></p>
+  </div>
+  <div class="card" id="cgScriptCard">
+    <strong>When you call the emergency number, say</strong>
+    <div class="message" id="cgScript" style="margin-top:8px"></div>
+    <button class="btn btn-soft" type="button" onclick="cgCopyScript()">Copy</button>
+  </div>
   <div class="card" id="cgAid">
     <strong>When you get there</strong>
     <ol class="aid small">
@@ -346,6 +356,14 @@
   <h2>Family app</h2>
   <div class="card">
     <p class="small">Your people can install Lambaura in family mode. Their phone then rings when you need help, and they can tell you they are coming.</p>
+    <label for="locShare">Share my location with my people</label>
+    <select id="locShare">
+      <option value="never">Never</option>
+      <option value="alerts" selected>Only in an alert</option>
+      <option value="sleep">In an alert, and when I start sleep mode</option>
+    </select>
+    <button class="btn btn-soft" type="button" onclick="setHome()">I'm at home now: remember this place</button>
+    <p class="hint" id="homeStatus"></p>
     <button class="btn btn-soft" type="button" onclick="showPairing()">Show pairing code</button>
     <div id="pairBox" style="display:none">
       <div class="qr" id="pairQr"></div>
@@ -649,7 +667,7 @@
         const learning = !Number.isFinite(w.features.rel_band);
         document.getElementById("modelNote").textContent = learning
           ? (tr() ? `Normal hareketini öğreniyor (${detector.windows}/12)` : `Learning your normal movement (${detector.windows}/12)`)
-          : (tr() ? `Nöbet skoru %${(w.p * 100).toFixed(0)}, alarm %${(detector.threshold * 100).toFixed(0)}'de`
+          : (tr() ? `Nöbet skoru %${(w.p * 100).toFixed(0)}, alarm eşiği %${(detector.threshold * 100).toFixed(0)}`
                   : `Seizure score ${(w.p * 100).toFixed(0)}%, alarm at ${(detector.threshold * 100).toFixed(0)}%`);
       },
       onAlarm: () => { if (watching && !countingDown) startCountdown("detected"); }
@@ -689,6 +707,7 @@
     const set = (id, v) => { document.getElementById(id).value = v; };
     set("lang", i18n.getLang());
     set("myName", p.myName || ""); set("myAddress", p.myAddress || ""); set("myPhone", p.myPhone || "");
+    set("locShare", p.locShare || "alerts"); renderHome();
     set("szType", p.szType || "tonic-clonic"); set("typicalS", p.typicalS || 90);
     document.getElementById("soundSensitive").checked = !!p.soundSensitive;
     set("docName", p.docName || ""); set("docEmail", p.docEmail || "");
@@ -723,7 +742,7 @@
       .map(r => ({ name: r.querySelector(".c-name").value.trim(), phone: r.querySelector(".c-phone").value.trim() }))
       .filter(c => c.phone);
     store("profile", {
-      ...profile(), lang: i18n.getLang(), myName: v("myName"), myAddress: v("myAddress"), myPhone: v("myPhone"),
+      ...profile(), lang: i18n.getLang(), myName: v("myName"), myAddress: v("myAddress"), myPhone: v("myPhone"), locShare: v("locShare"),
       szType: v("szType"), typicalS: Number(v("typicalS")) || 90,
       soundSensitive: document.getElementById("soundSensitive").checked,
       docName: v("docName"), docEmail: v("docEmail"), contacts, channel: v("channel"),
@@ -751,11 +770,12 @@
     document.getElementById("ntfyCode").textContent = ntfyTopic;
     document.querySelectorAll(".ntfyUrl").forEach(e => e.textContent = "https://ntfy.sh/" + ntfyTopic);
   }
-  async function ntfySend(topic, title, message, priority, click, kind) {
+  async function ntfySend(topic, title, message, priority, click, kind, extraTags) {
     // JSON publish to the root URL, no custom headers: a simple request without CORS preflight
     const body = { topic, title, message, priority };
     if (click) body.click = click;
     if (kind) body.tags = ["lb-" + kind];          // lets the family app know what kind of message this is
+    if (kind && extraTags) body.tags.push(...extraTags);
     const r = await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) throw new Error("ntfy " + r.status);
   }
@@ -767,10 +787,50 @@
       st.textContent = T("Sent. Check their phone.");
     } catch (e) { st.textContent = T("Could not send. Check the internet connection.") + " (" + e.message + ")"; }
   }
-  async function notify(title, message, priority, click, kind) {
+  async function notify(title, message, priority, click, kind, loc) {
     const p = profile();
     if (!p.ntfyOn || !p.ntfyTopic) return "off";
-    try { await ntfySend(p.ntfyTopic, title, message, priority, click, kind); return "sent"; } catch (e) { return "failed"; }
+    try { await ntfySend(p.ntfyTopic, title, message, priority, click, kind, locTags(loc)); return "sent"; } catch (e) { return "failed"; }
+  }
+
+  // ---------- location: only when the patient allows it ----------
+  const shareLevel = () => profile().locShare || "alerts";
+  function getLoc(timeout = 6000) {
+    return new Promise(res => {
+      if (!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition(
+        q => res({ lat: q.coords.latitude, lon: q.coords.longitude, acc: Math.round(q.coords.accuracy || 0) }),
+        () => res(null), { timeout, enableHighAccuracy: true, maximumAge: 60000 });
+    });
+  }
+  function distM(a, b) {
+    const R = 6371000, r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function atHome(loc) {
+    const p = profile();
+    if (!loc || p.homeLat == null) return null;
+    return distM(loc, { lat: p.homeLat, lon: p.homeLon }) <= Math.max(150, loc.acc || 0);
+  }
+  function locTags(loc) {
+    if (!loc) return [];
+    const t = ["lb-lat:" + loc.lat.toFixed(5), "lb-lon:" + loc.lon.toFixed(5), "lb-acc:" + loc.acc], h = atHome(loc);
+    if (h !== null) t.push(h ? "lb-home" : "lb-away");
+    return t;
+  }
+  async function setHome() {
+    const st = document.getElementById("homeStatus");
+    st.textContent = T("Finding your location...");
+    const loc = await getLoc(10000);
+    if (!loc) { st.textContent = T("Could not get your location. Check that location is allowed for this site."); return; }
+    const p = profile(); p.homeLat = loc.lat; p.homeLon = loc.lon; store("profile", p);
+    renderHome();
+  }
+  function renderHome() {
+    const p = profile();
+    document.getElementById("homeStatus").textContent = p.homeLat == null ? T("Home is not saved yet. Your people will see your location but not whether you are at home.")
+      : T("Home saved. Alerts will say whether you are at home.");
   }
 
   // ---------- messages ----------
@@ -853,8 +913,11 @@
       sleepStartedAt = Date.now();
       window.addEventListener("devicemotion", onMotion);
     }
-    if (!watching) notify(tr() ? "Uyku modu açık" : "Sleep mode on",
-      tr() ? `${whoName()} uyku modunu açtı (${timeNow()}).` : `${whoName()} started sleep mode at ${timeNow()}.`, 2, undefined, "status-on");
+    if (!watching) {
+      const msg = tr() ? `${whoName()} uyku modunu açtı (${timeNow()}).` : `${whoName()} started sleep mode at ${timeNow()}.`;
+      (shareLevel() === "sleep" ? getLoc(6000) : Promise.resolve(null)).then(loc =>
+        notify(tr() ? "Uyku modu açık" : "Sleep mode on", msg, 2, undefined, "status-on", loc));
+    }
     watching = true;
     document.getElementById("statusDot").classList.add("on");
     document.getElementById("statusText").innerHTML = "<strong>" + T("Sleep mode is on") + "</strong>";
@@ -894,7 +957,9 @@
     highAttentionUntil = Date.now() + 10 * 60 * 1000;
     const text = auraText(), first = contactsOrDemo()[0];
     startCountdown("aura");
-    notify(T("Aura reported"), text, 4, undefined, "aura").then(r => { if (r !== "sent") openMessage(profile().channel || "sms", text, first.phone); });
+    (shareLevel() === "never" ? Promise.resolve(null) : getLoc(4000)).then(loc =>
+      notify(T("Aura reported"), text, 4, loc ? mapUrl(loc) : undefined, "aura", loc)
+        .then(r => { if (r !== "sent") openMessage(profile().channel || "sms", text, first.phone); }));
   }
 
   // ---------- "Are you OK?" countdown ----------
@@ -911,9 +976,12 @@
                        outcome: "no answer yet" });
     if (why === "detected" || why === "demo") {
       // tell people at once, without waiting for the countdown
-      notify(tr() ? "Lambaura: olası nöbet" : "Lambaura: possible seizure",
-             tr() ? `${whoName()} için olası bir nöbet algılandı. Şu an kendisine soruyoruz. ${cdTotal} saniye içinde cevap gelmezse tekrar yazacağız.`
-                  : `A possible seizure was detected for ${whoName()}. We are asking them now. If there is no answer in ${cdTotal} seconds we will message you again.`, 4, undefined, "possible");
+      const cd = cdTotal;
+      (shareLevel() === "never" ? Promise.resolve(null) : getLoc(4000)).then(loc =>
+        notify(tr() ? "Lambaura: olası nöbet" : "Lambaura: possible seizure",
+               tr() ? `${whoName()} için olası bir nöbet algılandı. Şu an kendisine soruyoruz. ${cd} saniye içinde cevap gelmezse tekrar yazacağız.`
+                    : `A possible seizure was detected for ${whoName()}. We are asking them now. If there is no answer in ${cd} seconds we will message you again.`,
+               4, loc ? mapUrl(loc) : undefined, "possible", loc));
     }
     document.getElementById("cdTitle").textContent = T("Are you OK?");
     document.getElementById("cdSub").textContent = T(why === "aura" ? "Your people know about the aura. Tap below if you are fine."
@@ -951,10 +1019,11 @@
     const no = p.emergencyNo || "112", call = document.getElementById("callBtn");
     call.href = "tel:" + no.replace(/[^0-9+]/g, "");
     call.textContent = (tr() ? "Ara: " : "Call ") + no;
-    const render = where => {
+    const render = loc => {
+      const where = loc ? mapUrl(loc) : T(shareLevel() === "never" ? "not shared" : "unknown");
       const n = whoName(), tm = timeNow(), addr = p.myAddress ? (tr() ? `Adres: ${p.myAddress}\n` : `Address: ${p.myAddress}\n`) : "";
       alertMessage = (test ? (tr() ? "DENEME. " : "TEST. ") : "") + (tr()
-        ? `Lambaura acil uyarısı: ${n} nöbet geçiriyor olabilir. Saat ${tm}'deki kontrole cevap vermedi.\n${addr}Konum: ${where}\nLütfen hemen ara ya da yanına git.`
+        ? `Lambaura acil uyarısı: ${n} nöbet geçiriyor olabilir. Saat ${tm} kontrolüne cevap vermedi.\n${addr}Konum: ${where}\nLütfen hemen ara ya da yanına git.`
         : `Lambaura emergency: ${n} may be having a seizure and did not answer the check-in at ${tm}.\n${addr}Location: ${where}\nPlease call or go to them now.`);
       document.getElementById("alertText").textContent = alertMessage;
       document.getElementById("callScript").textContent = tr()
@@ -966,7 +1035,7 @@
       const note = document.getElementById("alertAuto");
       note.textContent = "";
       notify(test ? T("Lambaura test") : (tr() ? "Lambaura: ACİL, cevap yok" : "Lambaura: EMERGENCY, no answer"),
-             alertMessage, test ? 3 : 5, where.startsWith("http") ? where : undefined, test ? "test" : "emergency").then(r => {
+             alertMessage, test ? 3 : 5, loc ? where : undefined, test ? "test" : "emergency", loc).then(r => {
         note.textContent = T(r === "sent" ? "Your people were alerted automatically." : "Opening your message app...");
         // If ntfy already reached people, stay on this page: opening the message app would send Lambaura to the
         // background and stop the spoken instructions. Otherwise open the message app right away.
@@ -976,12 +1045,11 @@
       });
       if (!test) speakLoop(roomText());
     };
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        pos => render("https://maps.google.com/?q=" + pos.coords.latitude.toFixed(5) + "," + pos.coords.longitude.toFixed(5)),
-        () => render(T("unknown")), { timeout: 8000 });
-    } else render(T("unknown"));
+    if (shareLevel() === "never") render(null);
+    else getLoc(8000).then(render);
   }
+
+  function mapUrl(loc) { return "https://maps.google.com/?q=" + loc.lat.toFixed(5) + "," + loc.lon.toFixed(5); }
 
   // ---------- log ----------
   function addLog(entry) {
@@ -1328,6 +1396,8 @@
     const phone = document.getElementById("myPhone").value.trim() || p.myPhone || "";
     u.search = "?pair=" + encodeURIComponent(p.ntfyTopic || ntfyTopic) + "&name=" + encodeURIComponent(p.myName || "") +
                (phone ? "&phone=" + encodeURIComponent(phone) : "");
+    const addr = document.getElementById("myAddress").value.trim() || p.myAddress || "";
+    if (addr && document.getElementById("locShare").value !== "never") u.search += "&addr=" + encodeURIComponent(addr);
     u.hash = "";
     return u.toString();
   }
@@ -1398,10 +1468,19 @@
     document.querySelectorAll("#cgSound input").forEach(i => i.onchange = () => { const x = cgProfile(); x.sound = i.value; store("caregiver", x); cgTestSound(); });
     cgRenderStatus(); cgRenderLog(); show("cgHome"); keepAwake(); cgConnect();
   }
+  function whereText(c) {
+    const L = c.lastLoc, tm = L ? new Date(L.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+    if (!L) return c.patientAddress ? (tr() ? `Konum paylaşılmadı. Ev adresi: ${c.patientAddress}` : `Location not shared. Home address: ${c.patientAddress}`) : T("Location not shared.");
+    const coords = `${L.lat.toFixed(5)}, ${L.lon.toFixed(5)}` + (L.acc ? (tr() ? ` (yaklaşık ${L.acc} m)` : ` (about ${L.acc} m)`) : "");
+    if (L.home) return tr() ? `Evde (${tm}). ${c.patientAddress ? "Adres: " + c.patientAddress : "Koordinatlar: " + coords}` : `At home (${tm}). ${c.patientAddress ? "Address: " + c.patientAddress : "Coordinates: " + coords}`;
+    if (L.home === false) return tr() ? `Evde değil (${tm}). Koordinatlar: ${coords}` : `Not at home (${tm}). Coordinates: ${coords}`;
+    return tr() ? `Konum (${tm}): ${coords}` : `Location (${tm}): ${coords}`;
+  }
   function cgRenderStatus() {
     const c = cgProfile(), el = document.getElementById("cgStatus");
+    document.getElementById("cgLastLoc").textContent = c.lastLoc ? whereText(c) : "";
     el.classList.toggle("on", c.status === "on");
-    el.textContent = c.status === "on" ? (tr() ? `Uyku modu açık, ${c.statusTime}'den beri` : `Sleep mode on since ${c.statusTime}`)
+    el.textContent = c.status === "on" ? (tr() ? `Uyku modu açık (başlangıç: ${c.statusTime})` : `Sleep mode on since ${c.statusTime}`)
                    : c.status === "off" ? (tr() ? `Uyku modu kapalı (${c.statusTime})` : `Sleep mode off (${c.statusTime})`) : T("Sleep mode: unknown");
   }
   function cgConnect() {
@@ -1420,6 +1499,13 @@
       if (m.id && seen.includes(m.id)) return;
       if (m.id) store("cgSeen", [m.id, ...seen].slice(0, 300));
       const when = m.time ? new Date(m.time * 1000) : new Date(), fresh = Date.now() - when < 120000;
+      const tg = m.tags || [], num = k => { const t = tg.find(x => x.startsWith("lb-" + k + ":")); return t ? Number(t.split(":")[1]) : null; };
+      if (num("lat") !== null) {
+        const x = cgProfile();
+        x.lastLoc = { lat: num("lat"), lon: num("lon"), acc: num("acc"), time: when.toISOString(),
+                      home: tg.includes("lb-home") ? true : tg.includes("lb-away") ? false : null };
+        store("caregiver", x);
+      }
       const log = load("cgLog", []); log.unshift({ time: when.toISOString(), kind, title: m.title || "", text: m.message || "" });
       log.sort((a, b) => b.time.localeCompare(a.time));
       store("cgLog", log.slice(0, 200));
@@ -1457,7 +1543,13 @@
       const s2 = Math.round((Date.now() - cgAlertAt) / 1000);
       document.getElementById("cgElapsed").textContent = (tr() ? "Uyarı geleli " : "Alert received ") + fmtClock(s2) + (tr() ? "" : " ago");
       if (urgent && s2 >= 300) { document.getElementById("cgLate").classList.add("show"); document.getElementById("cgCall").style.display = "block"; }
+      if (urgent) document.getElementById("cgScript").textContent = callScript(s2);
     };
+    document.getElementById("cgWhere").style.display = urgent || kind === "aura" ? "block" : "none";
+    document.getElementById("cgScriptCard").style.display = urgent ? "block" : "none";
+    document.getElementById("cgWhereText").textContent = whereText(cgProfile());
+    const mapEl = document.getElementById("cgMap"), L = cgProfile().lastLoc;
+    if (!click && L && Date.now() - new Date(L.time) < 15 * 60000) { mapEl.href = mapUrl(L); mapEl.style.display = "block"; }
     tick(); cgTick = setInterval(tick, 1000);
     const sec = document.getElementById("cgAlert");
     sec.classList.toggle("warn", kind === "possible" || kind === "aura");
@@ -1501,6 +1593,23 @@
     if (kind === "test" || kind === "aura") return;
     ringTimer = setInterval(playSound, kind === "emergency" ? 2000 : 3500);     // keeps ringing until answered
   }
+  function callScript(sec) {
+    const c = cgProfile(), n = c.patientName || T("the person I look after"), L = c.lastLoc, min = Math.max(1, Math.round(sec / 60));
+    const at = new Date(cgAlertAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    let where;
+    if (L && L.home && c.patientAddress) where = tr() ? `Evde. Adresi: ${c.patientAddress}.` : `They are at home. The address is ${c.patientAddress}.`;
+    else if (L) where = tr() ? `Konumu: enlem ${L.lat.toFixed(5)}, boylam ${L.lon.toFixed(5)}${L.acc ? ", yaklaşık " + L.acc + " metre" : ""}.`
+                             : `Their location is latitude ${L.lat.toFixed(5)}, longitude ${L.lon.toFixed(5)}${L.acc ? ", within about " + L.acc + " metres" : ""}.`;
+    else if (c.patientAddress) where = tr() ? `Ev adresi: ${c.patientAddress}.` : `Their home address is ${c.patientAddress}.`;
+    else where = tr() ? "Konumunu bilmiyorum." : "I do not know their location.";
+    const me = c.myName ? (tr() ? ` Benim adım ${c.myName}.` : ` My name is ${c.myName}.`) : "";
+    return tr()
+      ? `Epilepsi hastası ${n} için arıyorum. Saat ${at} sularında nöbet geçiriyor olabileceğine dair uyarı geldi, yaklaşık ${min} dakika önce. Cevap vermiyor. ${where}${me}`
+      : `I am calling about ${n}, who has epilepsy. At ${at} I got an alert that they may be having a seizure, about ${min} minute${min === 1 ? "" : "s"} ago. They are not answering. ${where}${me}`;
+  }
+  async function cgCopyScript() {
+    try { await navigator.clipboard.writeText(document.getElementById("cgScript").textContent); } catch (e) {}
+  }
   function cgTestSound() { unlockAudio(); clearInterval(ringTimer); playSound(); }
   async function cgComing() {
     clearInterval(ringTimer);
@@ -1527,7 +1636,7 @@
     // opened from a pairing link or QR code: this phone becomes a family phone
     const prev = cgProfile() || {};
     store("caregiver", { ...prev, topic: params.get("pair"), patientName: params.get("name") || prev.patientName || "",
-                         patientPhone: params.get("phone") || prev.patientPhone || "" });
+                         patientPhone: params.get("phone") || prev.patientPhone || "", patientAddress: params.get("addr") || "" });
     history.replaceState(null, "", location.pathname);
     cgOpenSetup(params.get("name"));
   } else if (profile().role === "caregiver" && cgProfile()) cgHomeOpen();

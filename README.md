@@ -33,7 +33,12 @@ seizure: the app's job is to catch the seizure so that someone can come.
    on the patient's phone. It shows whether sleep mode is on, rings (choice of three sounds) when an
    alert comes, shows how long ago it arrived (with a call-now warning after 5 minutes), the map, a
    call button and short first-aid steps, and has an **"I'm coming"** button; the patient's screen then
-   shows who is on the way. (Web version: the family
+   shows who is on the way.
+   **Location is shared only if the patient allows it** (never / only in an alert / also when sleep mode
+   starts). If the patient saved their home, alerts say "at home" or "not at home", and the family phone
+   shows a ready-to-read script for the emergency call with the current address or coordinates and how
+   many minutes ago the alert came. Addresses are not looked up from coordinates, so the location is
+   not sent to a map service. (Web version: the family
    phone keeps the app open; when it is locked, the free ntfy app shows the same alerts.)
 7. English and Turkish; calm display; no flashing anywhere; spoken alerts can be switched off for
    people whose seizures can be triggered by sound.
@@ -222,7 +227,7 @@ touched. These are not test results, and some of them did not work.
 | **Missed seizure, false sense of safety** (1 of 11 missed in test; the true miss rate could be up to ~1 in 3) | Patient | "Not a medical device" on every screen and in the first-run consent; the app does not replace the doctor's safety plan; non-motor seizures are stated as not detected. |
 | **False alarms** (about 2 per 24 h in hospital data) lead to alarm fatigue, contacts stop responding, needless emergency calls | Contacts, patient, emergency services | A check-in before any emergency message; the emergency number is never called automatically; "all OK" message when the patient answers; false alarms are logged so the doctor can see them. |
 | Spoken alerts startle a person after a seizure, or trigger seizures in sound-sensitive epilepsy | Patient | Calm voice, only after no answer; can be switched off in the doctor's section. |
-| Privacy: location and health data | Patient | Everything stays on the phone; reports leave only when the patient shares them; ntfy alerts use a random family code and the app explains that anyone with the code can read them. |
+| Privacy: location and health data | Patient | Everything stays on the phone; reports leave only when the patient shares them; location is sent only if the patient allows it (default: only in an alert) and is never sent to a map service; ntfy alerts use a random family code and the app explains that anyone with the code can read them. |
 | People whose seizures do not involve strong movement get little benefit | Patients with focal non-motor seizures | Stated in the app and README; the doctor's seizure-type field is shown first. |
 | Phone screen on all night: battery, heat | Patient | Dark screen, charging reminder. |
 
