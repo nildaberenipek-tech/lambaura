@@ -1,0 +1,327 @@
+{
+ "model": "Beside phone motion model",
+ "trained_on": "SeizeIT2 training patients only (87 patients, seed 42)",
+ "model_sha256": "ff727b7ba43cdfce2335acc4d5982d027c24a595629f4bc68294f50099a033f0",
+ "git_commit": "4c13b3a6d70bc396ba99e56ff4b707903f41d255",
+ "test_patients_with_motion": 30,
+ "seizures_in_test_patients": 176,
+ "seizures_without_motion_data": 4,
+ "seizures_without_motion_data_types": {
+  "sz_foc_a_nm_behavior": 3,
+  "sz_foc_ia_nm_behavior": 1
+ },
+ "operating_points": {
+  "app default (<= 2 FA/24h on train)": {
+   "threshold": 0.9473648071289062,
+   "all seizures": {
+    "n_seizures": 172,
+    "n_patients": 30,
+    "detected": 27,
+    "sensitivity_pct": 15.69767441860465,
+    "sensitivity_ci95": [
+     10.0,
+     23.031468531468526
+    ],
+    "median_latency_s": 51.0
+   },
+   "tonic-clonic": {
+    "n_seizures": 11,
+    "n_patients": 9,
+    "detected": 10,
+    "sensitivity_pct": 90.9090909090909,
+    "sensitivity_ci95": [
+     66.66666666666667,
+     100.0
+    ],
+    "median_latency_s": 55.5
+   },
+   "other motor": {
+    "n_seizures": 87,
+    "n_patients": 17,
+    "detected": 12,
+    "sensitivity_pct": 13.793103448275861,
+    "sensitivity_ci95": [
+     5.555555555555555,
+     29.419713831478493
+    ],
+    "median_latency_s": 34.5
+   },
+   "non-motor or unknown": {
+    "n_seizures": 74,
+    "n_patients": 14,
+    "detected": 5,
+    "sensitivity_pct": 6.756756756756757,
+    "sensitivity_ci95": [
+     0.0,
+     12.878787878787879
+    ],
+    "median_latency_s": 61.0
+   },
+   "asleep": {
+    "n_seizures": 53,
+    "n_patients": 10,
+    "detected": 14,
+    "sensitivity_pct": 26.41509433962264,
+    "sensitivity_ci95": [
+     15.375000000000002,
+     50.0
+    ],
+    "median_latency_s": 51.0
+   },
+   "awake": {
+    "n_seizures": 104,
+    "n_patients": 26,
+    "detected": 12,
+    "sensitivity_pct": 11.538461538461538,
+    "sensitivity_ci95": [
+     6.059952978056426,
+     21.15530303030302
+    ],
+    "median_latency_s": 62.0
+   },
+   "false_alarms": {
+    "n": 261,
+    "hours": 2908.9375,
+    "per_24h": 2.1533635562812883,
+    "per_24h_ci95": [
+     1.448301055942021,
+     3.05056657784825
+    ]
+   }
+  },
+  "<= 1 FA/24h on train": {
+   "threshold": 0.9628982543945312,
+   "all seizures": {
+    "n_seizures": 172,
+    "n_patients": 30,
+    "detected": 18,
+    "sensitivity_pct": 10.465116279069768,
+    "sensitivity_ci95": [
+     6.04371921182266,
+     18.181818181818183
+    ],
+    "median_latency_s": 51.0
+   },
+   "tonic-clonic": {
+    "n_seizures": 11,
+    "n_patients": 9,
+    "detected": 9,
+    "sensitivity_pct": 81.81818181818181,
+    "sensitivity_ci95": [
+     50.0,
+     100.0
+    ],
+    "median_latency_s": 56.0
+   },
+   "other motor": {
+    "n_seizures": 87,
+    "n_patients": 17,
+    "detected": 7,
+    "sensitivity_pct": 8.045977011494253,
+    "sensitivity_ci95": [
+     0.0,
+     23.342105263157844
+    ],
+    "median_latency_s": 27.0
+   },
+   "non-motor or unknown": {
+    "n_seizures": 74,
+    "n_patients": 14,
+    "detected": 2,
+    "sensitivity_pct": 2.7027027027027026,
+    "sensitivity_ci95": [
+     0.0,
+     6.2015503875969
+    ],
+    "median_latency_s": 68.5
+   },
+   "asleep": {
+    "n_seizures": 53,
+    "n_patients": 10,
+    "detected": 9,
+    "sensitivity_pct": 16.9811320754717,
+    "sensitivity_ci95": [
+     11.428571428571429,
+     50.0
+    ],
+    "median_latency_s": 51.0
+   },
+   "awake": {
+    "n_seizures": 104,
+    "n_patients": 26,
+    "detected": 8,
+    "sensitivity_pct": 7.6923076923076925,
+    "sensitivity_ci95": [
+     2.5965700965700966,
+     16.364993215739478
+    ],
+    "median_latency_s": 69.0
+   },
+   "false_alarms": {
+    "n": 142,
+    "hours": 2908.9375,
+    "per_24h": 1.1715617815783255,
+    "per_24h_ci95": [
+     0.7631868892318048,
+     1.6723288258852869
+    ]
+   }
+  },
+  "<= 4 FA/24h on train": {
+   "threshold": 0.9281654357910156,
+   "all seizures": {
+    "n_seizures": 172,
+    "n_patients": 30,
+    "detected": 35,
+    "sensitivity_pct": 20.348837209302324,
+    "sensitivity_ci95": [
+     11.650485436893204,
+     26.38888888888889
+    ],
+    "median_latency_s": 51.0
+   },
+   "tonic-clonic": {
+    "n_seizures": 11,
+    "n_patients": 9,
+    "detected": 10,
+    "sensitivity_pct": 90.9090909090909,
+    "sensitivity_ci95": [
+     66.66666666666667,
+     100.0
+    ],
+    "median_latency_s": 53.0
+   },
+   "other motor": {
+    "n_seizures": 87,
+    "n_patients": 17,
+    "detected": 17,
+    "sensitivity_pct": 19.54022988505747,
+    "sensitivity_ci95": [
+     8.571428571428571,
+     30.76923076923077
+    ],
+    "median_latency_s": 33.0
+   },
+   "non-motor or unknown": {
+    "n_seizures": 74,
+    "n_patients": 14,
+    "detected": 8,
+    "sensitivity_pct": 10.81081081081081,
+    "sensitivity_ci95": [
+     0.0,
+     19.698731501057072
+    ],
+    "median_latency_s": 64.0
+   },
+   "asleep": {
+    "n_seizures": 53,
+    "n_patients": 10,
+    "detected": 19,
+    "sensitivity_pct": 35.84905660377358,
+    "sensitivity_ci95": [
+     16.125806451612902,
+     50.0
+    ],
+    "median_latency_s": 40.0
+   },
+   "awake": {
+    "n_seizures": 104,
+    "n_patients": 26,
+    "detected": 15,
+    "sensitivity_pct": 14.423076923076923,
+    "sensitivity_ci95": [
+     8.694310252281266,
+     24.193548387096776
+    ],
+    "median_latency_s": 63.0
+   },
+   "false_alarms": {
+    "n": 461,
+    "hours": 2908.9375,
+    "per_24h": 3.803450572588789,
+    "per_24h_ci95": [
+     2.784385841218977,
+     5.038921623930362
+    ]
+   }
+  }
+ },
+ "baseline_motion_rule": {
+  "threshold": 12.148304779434206,
+  "all seizures": {
+   "n_seizures": 172,
+   "n_patients": 30,
+   "detected": 3,
+   "sensitivity_pct": 1.744186046511628,
+   "sensitivity_ci95": [
+    0.0,
+    9.002272727272715
+   ],
+   "median_latency_s": 8.0
+  },
+  "tonic-clonic": {
+   "n_seizures": 11,
+   "n_patients": 9,
+   "detected": 0,
+   "sensitivity_pct": 0.0,
+   "sensitivity_ci95": [
+    0.0,
+    0.0
+   ],
+   "median_latency_s": null
+  },
+  "other motor": {
+   "n_seizures": 87,
+   "n_patients": 17,
+   "detected": 3,
+   "sensitivity_pct": 3.4482758620689653,
+   "sensitivity_ci95": [
+    0.0,
+    21.428571428571427
+   ],
+   "median_latency_s": 8.0
+  },
+  "non-motor or unknown": {
+   "n_seizures": 74,
+   "n_patients": 14,
+   "detected": 0,
+   "sensitivity_pct": 0.0,
+   "sensitivity_ci95": [
+    0.0,
+    0.0
+   ],
+   "median_latency_s": null
+  },
+  "asleep": {
+   "n_seizures": 53,
+   "n_patients": 10,
+   "detected": 0,
+   "sensitivity_pct": 0.0,
+   "sensitivity_ci95": [
+    0.0,
+    0.0
+   ],
+   "median_latency_s": null
+  },
+  "awake": {
+   "n_seizures": 104,
+   "n_patients": 26,
+   "detected": 0,
+   "sensitivity_pct": 0.0,
+   "sensitivity_ci95": [
+    0.0,
+    0.0
+   ],
+   "median_latency_s": null
+  },
+  "false_alarms": {
+   "n": 45,
+   "hours": 2896.120833333333,
+   "per_24h": 0.3729126173084975,
+   "per_24h_ci95": [
+    0.0,
+    1.3142322343489872
+   ]
+  }
+ }
+}
