@@ -1167,7 +1167,7 @@
       g.beginPath(); g.moveTo(0, Y(thr)); g.lineTo(W, Y(thr)); g.stroke(); g.setLineDash([]);
     });
     const now = rpPos / RP.fs, st = document.getElementById("rpStatus");
-    document.getElementById("rpClock").textContent = fmtClock(now);
+    document.getElementById("rpClock").textContent = "0:00";
     if (rpAlarm !== null && rpAlarm >= sz[0] - 30) {
       st.textContent = tr() ? `Alarm: nöbet başladıktan ${Math.round(rpAlarm - sz[0])} saniye sonra. Telefonda burada "İyi misin?" sorusu gelirdi.`
                             : `Alarm ${Math.round(rpAlarm - sz[0])} s after the seizure started. On a phone, "Are you OK?" would appear now.`;

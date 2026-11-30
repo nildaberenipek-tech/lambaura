@@ -1,9 +1,9 @@
 """Cut a piece of a real SeizeIT2 night into app/replay.json for the app's "Real recording" screen.
 
-    python src/make_replay.py --sub 046 --run 01 --before 1200 --after 480
+    python src/make_replay.py --sub 031 --run 03 --allow-test     # what the app ships (test patient)
 
-Until the final test has been run, use TRAINING patients only (the script refuses test patients
-unless --allow-test is given after the final evaluation).
+Before the final test only TRAINING patients were allowed (the script refuses test patients unless
+--allow-test is given). The final test has been run, so the app now shows test patient sub-031.
 
 The app then runs the SAME detector (app/detector.js + app/model.json) live over these samples,
 so what the viewer sees is the phone code itself, not a precomputed result.
