@@ -77,23 +77,6 @@
     "for example: lighthouse": "örneğin: deniz feneri",
     "Say it when you feel an aura. It tells your people and starts a check-in. It never calls an ambulance on its own.":
       "Aura hissettiğinde söyle. Yakınlarına haber verir ve kontrolü başlatır. Kendi başına asla ambulans çağırmaz.",
-    "Use it with the phone locked (Siri)": "Telefon kilitliyken kullan (Siri)",
-    "Open the": "",
-    "app, then tap": "uygulamasını aç, sonra",
-    "to make a new shortcut.": "simgesine dokunarak yeni bir kısayol oluştur.",
-    "Add": "Ekle:",
-    ". URL:": ". URL:",
-    ". Method: POST. Body: text \"Aura reported\".": ". Yöntem: POST. Gövde: \"Aura bildirildi\" metni.",
-    "to your contact with the text \"I feel an aura, please check on me\".": "ile yakınına \"Aura hissediyorum, lütfen beni kontrol et\" mesajı.",
-    "Name the shortcut with your code word, then try it: lock the phone and say \"Hey Siri,": "Kısayola kod kelimenin adını ver ve dene: telefonu kilitle ve \"Hey Siri,",
-    "your code word": "kod kelimen",
-    "Use it with the phone locked (Samsung and Android)": "Telefon kilitliyken kullan (Samsung ve Android)",
-    "Samsung: open": "Samsung:",
-    "or": "ya da",
-    "and make a routine started by a voice command.": "uygulamasını aç ve sesli komutla başlayan bir rutin oluştur.",
-    "Other Android phones: in the": "Diğer Android telefonlar:",
-    "app, create a routine with your code word.": "uygulamasında kod kelimenle bir rutin oluştur.",
-    "Make the routine send a message to your contact.": "Rutin yakınına bir mesaj göndersin.",
     "Emergency buttons on your phone": "Telefonundaki acil durum tuşları",
     "iPhone:": "iPhone:",
     "Settings → Emergency SOS. Pressing the side button 5 times calls emergency services and texts your emergency contacts.":
@@ -347,6 +330,24 @@
     "Copy": "Kopyala",
     "Location not shared.": "Konum paylaşılmadı.",
     "the person I look after": "baktığım kişi",
+
+    "When the phone is locked": "Telefon kilitliyken",
+    "A locked phone stops Lambaura from listening. Your phone's voice assistant can still hear you. Set it up once, and then saying your code word tells your people even when the phone is locked.":
+      "Telefon kilitlenince Lambaura seni duyamaz. Ama telefonunun sesli asistanı duyabilir. Bir kere kurarsan, kod kelimeni söylemen telefon kilitliyken bile yakınlarına haber verir.",
+    "Set it up on iPhone (Siri)": "iPhone'da kur (Siri)",
+    "Open the Shortcuts app and tap + to make a new shortcut.": "Kestirmeler (Shortcuts) uygulamasını aç ve yeni kestirme için + simgesine dokun.",
+    "Add the action \"Get Contents of URL\" and paste this address:": "\"URL'nin İçeriğini Al\" eylemini ekle ve şu adresi yapıştır:",
+    "In the same action, change Method to POST.": "Aynı eylemde Yöntem'i POST yap.",
+    "Add the action \"Send Message\", choose your contact, and write: I feel an aura, please check on me.": "\"Mesaj Gönder\" eylemini ekle, yakınını seç ve şunu yaz: Aura hissediyorum, lütfen beni kontrol et.",
+    "Give the shortcut your code word as its name.": "Kestirmeye kod kelimeni isim olarak ver.",
+    "Try it: lock the phone, say \"Hey Siri\", then your code word.": "Dene: telefonu kilitle, \"Hey Siri\" de ve ardından kod kelimeni söyle.",
+    "Set it up on Samsung or another Android phone": "Samsung ya da başka bir Android telefonda kur",
+    "Samsung: open Modes and Routines (or Bixby Routines) and add a routine that starts with a voice command.": "Samsung: Modlar ve Rutinler'i (ya da Bixby Rutinleri'ni) aç ve sesli komutla başlayan bir rutin ekle.",
+    "Other Android phones: open Google Assistant, go to Routines, and add one that starts when you say your code word.": "Diğer Android telefonlar: Google Asistan'ı aç, Rutinler'e gir ve kod kelimeni söyleyince başlayan bir rutin ekle.",
+    "As the action, choose sending a message to your contact: I feel an aura, please check on me.": "Eylem olarak yakınına mesaj göndermeyi seç: Aura hissediyorum, lütfen beni kontrol et.",
+    "Try it with the phone locked.": "Telefon kilitliyken dene.",
+    "Location is blocked, so the phone did not ask. To allow it on iPhone: Settings, Privacy & Security, Location Services: turn it on, then Safari Websites: While Using the App. Then Settings, Apps, Safari, Location: Ask. Come back and choose again. Until then your saved home address is sent instead.":
+      "Konum engelli olduğu için telefon izin sormadı. iPhone'da açmak için: Ayarlar, Gizlilik ve Güvenlik, Konum Servisleri: aç, sonra Safari Web Siteleri: Uygulamayı Kullanırken. Sonra Ayarlar, Uygulamalar, Safari, Konum: Sor. Buraya dönüp seçimi tekrar yap. O zamana kadar kayıtlı ev adresin gönderilir.",
 
     "Dr. ...": "Dr. ..."
   };

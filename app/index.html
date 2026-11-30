@@ -412,21 +412,29 @@
     <label for="codeWord">Your code word</label>
     <input id="codeWord" placeholder="for example: lighthouse" autocomplete="off">
     <p class="hint">Say it when you feel an aura. It tells your people and starts a check-in. It never calls an ambulance on its own.</p>
+    <p class="small" style="margin-top:14px"><strong>When the phone is locked</strong></p>
+    <p class="hint">A locked phone stops Lambaura from listening. Your phone's voice assistant can still hear you. Set it up once, and then saying your code word tells your people even when the phone is locked.</p>
     <details>
-      <summary>Use it with the phone locked (Siri)</summary>
+      <summary>Set it up on iPhone (Siri)</summary>
       <ol class="steps">
-        <li>Open the <strong>Shortcuts</strong> app, then tap <strong>+</strong> to make a new shortcut.</li>
-        <li>Add <strong>Get Contents of URL</strong>. URL: <span class="ntfyUrl"></span>. Method: POST. Body: text "Aura reported".</li>
-        <li>Add <strong>Send Message</strong> to your contact with the text "I feel an aura, please check on me".</li>
-        <li>Name the shortcut with your code word, then try it: lock the phone and say "Hey Siri, <span class="cw">your code word</span>".</li>
+        <li>Open the Shortcuts app and tap + to make a new shortcut.</li>
+        <li>Add the action "Get Contents of URL" and paste this address:</li>
+      </ol>
+      <div class="message small ntfyUrl" style="margin:6px 0;user-select:all"></div>
+      <ol class="steps" start="3">
+        <li>In the same action, change Method to POST.</li>
+        <li>Add the action "Send Message", choose your contact, and write: I feel an aura, please check on me.</li>
+        <li>Give the shortcut your code word as its name.</li>
+        <li>Try it: lock the phone, say "Hey Siri", then your code word.</li>
       </ol>
     </details>
     <details>
-      <summary>Use it with the phone locked (Samsung and Android)</summary>
+      <summary>Set it up on Samsung or another Android phone</summary>
       <ol class="steps">
-        <li>Samsung: open <strong>Bixby Routines</strong> or <strong>Modes and Routines</strong> and make a routine started by a voice command.</li>
-        <li>Other Android phones: in the <strong>Google Assistant</strong> app, create a routine with your code word.</li>
-        <li>Make the routine send a message to your contact.</li>
+        <li>Samsung: open Modes and Routines (or Bixby Routines) and add a routine that starts with a voice command.</li>
+        <li>Other Android phones: open Google Assistant, go to Routines, and add one that starts when you say your code word.</li>
+        <li>As the action, choose sending a message to your contact: I feel an aura, please check on me.</li>
+        <li>Try it with the phone locked.</li>
       </ol>
     </details>
   </div>
@@ -797,12 +805,13 @@
 
   // ---------- location: only when the patient allows it ----------
   const shareLevel = () => profile().locShare || "alerts";
+  let lastLocError = 0;          // 1 = blocked by the phone or the person, 2 = no signal, 3 = too slow
   function getLoc(timeout = 6000) {
     return new Promise(res => {
-      if (!navigator.geolocation) return res(null);
+      if (!navigator.geolocation) { lastLocError = 2; return res(null); }
       navigator.geolocation.getCurrentPosition(
-        q => res({ lat: q.coords.latitude, lon: q.coords.longitude, acc: Math.round(q.coords.accuracy || 0) }),
-        () => res(null), { timeout, enableHighAccuracy: true, maximumAge: 60000 });
+        q => { lastLocError = 0; res({ lat: q.coords.latitude, lon: q.coords.longitude, acc: Math.round(q.coords.accuracy || 0) }); },
+        e => { lastLocError = e.code || 2; res(null); }, { timeout, enableHighAccuracy: true, maximumAge: 60000 });
     });
   }
   function distM(a, b) {
@@ -826,7 +835,9 @@
     if (v === "never") { st.textContent = T("Your location will not be sent. Your saved home address will be sent instead."); return; }
     st.textContent = T("Asking for location permission...");
     const loc = await getLoc(10000);
-    st.textContent = loc ? T("Location allowed.") : T("Location not allowed or not available. Your saved home address will be sent instead.");
+    st.textContent = loc ? T("Location allowed.")
+      : lastLocError === 1 ? T("Location is blocked, so the phone did not ask. To allow it on iPhone: Settings, Privacy & Security, Location Services: turn it on, then Safari Websites: While Using the App. Then Settings, Apps, Safari, Location: Ask. Come back and choose again. Until then your saved home address is sent instead.")
+      : T("Location not allowed or not available. Your saved home address will be sent instead.");
   }
   async function setHome() {
     const st = document.getElementById("homeStatus");
