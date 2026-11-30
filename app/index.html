@@ -357,12 +357,13 @@
   <div class="card">
     <p class="small">Your people can install Lambaura in family mode. Their phone then rings when you need help, and they can tell you they are coming.</p>
     <label for="locShare">Share my location with my people</label>
-    <select id="locShare">
+    <select id="locShare" onchange="askLocation()">
       <option value="never">Never</option>
       <option value="alerts" selected>Only in an alert</option>
       <option value="sleep">In an alert, and when I start sleep mode</option>
     </select>
-    <button class="btn btn-soft" type="button" onclick="setHome()">I'm at home now: remember this place</button>
+    <p class="hint" id="locPermStatus"></p>
+    <button class="btn btn-soft" type="button" onclick="setHome()">Save my home location (tap while at home)</button>
     <p class="hint" id="homeStatus"></p>
     <button class="btn btn-soft" type="button" onclick="showPairing()">Show pairing code</button>
     <div id="pairBox" style="display:none">
@@ -708,6 +709,7 @@
     set("lang", i18n.getLang());
     set("myName", p.myName || ""); set("myAddress", p.myAddress || ""); set("myPhone", p.myPhone || "");
     set("locShare", p.locShare || "alerts"); renderHome();
+    document.getElementById("locPermStatus").textContent = "";
     set("szType", p.szType || "tonic-clonic"); set("typicalS", p.typicalS || 90);
     document.getElementById("soundSensitive").checked = !!p.soundSensitive;
     set("docName", p.docName || ""); set("docEmail", p.docEmail || "");
@@ -814,10 +816,17 @@
     return distM(loc, { lat: p.homeLat, lon: p.homeLon }) <= Math.max(150, loc.acc || 0);
   }
   function locTags(loc) {
-    if (!loc) return [];
+    if (!loc) return ["lb-noloc"];
     const t = ["lb-lat:" + loc.lat.toFixed(5), "lb-lon:" + loc.lon.toFixed(5), "lb-acc:" + loc.acc], h = atHome(loc);
     if (h !== null) t.push(h ? "lb-home" : "lb-away");
     return t;
+  }
+  async function askLocation() {
+    const st = document.getElementById("locPermStatus"), v = document.getElementById("locShare").value;
+    if (v === "never") { st.textContent = T("Your location will not be sent. Your saved home address will be sent instead."); return; }
+    st.textContent = T("Asking for location permission...");
+    const loc = await getLoc(10000);
+    st.textContent = loc ? T("Location allowed.") : T("Location not allowed or not available. Your saved home address will be sent instead.");
   }
   async function setHome() {
     const st = document.getElementById("homeStatus");
@@ -829,7 +838,7 @@
   }
   function renderHome() {
     const p = profile();
-    document.getElementById("homeStatus").textContent = p.homeLat == null ? T("Home is not saved yet. Your people will see your location but not whether you are at home.")
+    document.getElementById("homeStatus").textContent = p.homeLat == null ? T("Optional. If you save it, alerts will say whether you are at home.")
       : T("Home saved. Alerts will say whether you are at home.");
   }
 
@@ -1397,7 +1406,7 @@
     u.search = "?pair=" + encodeURIComponent(p.ntfyTopic || ntfyTopic) + "&name=" + encodeURIComponent(p.myName || "") +
                (phone ? "&phone=" + encodeURIComponent(phone) : "");
     const addr = document.getElementById("myAddress").value.trim() || p.myAddress || "";
-    if (addr && document.getElementById("locShare").value !== "never") u.search += "&addr=" + encodeURIComponent(addr);
+    if (addr) u.search += "&addr=" + encodeURIComponent(addr);
     u.hash = "";
     return u.toString();
   }
@@ -1470,7 +1479,7 @@
   }
   function whereText(c) {
     const L = c.lastLoc, tm = L ? new Date(L.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-    if (!L) return c.patientAddress ? (tr() ? `Konum paylaşılmadı. Ev adresi: ${c.patientAddress}` : `Location not shared. Home address: ${c.patientAddress}`) : T("Location not shared.");
+    if (!L) return c.patientAddress ? (tr() ? `Konum alınamadı. Ev adresi: ${c.patientAddress}` : `No location with this alert. Home address: ${c.patientAddress}`) : T("Location not shared.");
     const coords = `${L.lat.toFixed(5)}, ${L.lon.toFixed(5)}` + (L.acc ? (tr() ? ` (yaklaşık ${L.acc} m)` : ` (about ${L.acc} m)`) : "");
     if (L.home) return tr() ? `Evde (${tm}). ${c.patientAddress ? "Adres: " + c.patientAddress : "Koordinatlar: " + coords}` : `At home (${tm}). ${c.patientAddress ? "Address: " + c.patientAddress : "Coordinates: " + coords}`;
     if (L.home === false) return tr() ? `Evde değil (${tm}). Koordinatlar: ${coords}` : `Not at home (${tm}). Coordinates: ${coords}`;
@@ -1500,6 +1509,9 @@
       if (m.id) store("cgSeen", [m.id, ...seen].slice(0, 300));
       const when = m.time ? new Date(m.time * 1000) : new Date(), fresh = Date.now() - when < 120000;
       const tg = m.tags || [], num = k => { const t = tg.find(x => x.startsWith("lb-" + k + ":")); return t ? Number(t.split(":")[1]) : null; };
+      if (tg.includes("lb-noloc") && kind !== "status-on" && kind !== "status-off") {
+        const x = cgProfile(); x.lastLoc = null; store("caregiver", x);       // this alert came without a location
+      }
       if (num("lat") !== null) {
         const x = cgProfile();
         x.lastLoc = { lat: num("lat"), lon: num("lon"), acc: num("acc"), time: when.toISOString(),
@@ -1600,7 +1612,7 @@
     if (L && L.home && c.patientAddress) where = tr() ? `Evde. Adresi: ${c.patientAddress}.` : `They are at home. The address is ${c.patientAddress}.`;
     else if (L) where = tr() ? `Konumu: enlem ${L.lat.toFixed(5)}, boylam ${L.lon.toFixed(5)}${L.acc ? ", yaklaşık " + L.acc + " metre" : ""}.`
                              : `Their location is latitude ${L.lat.toFixed(5)}, longitude ${L.lon.toFixed(5)}${L.acc ? ", within about " + L.acc + " metres" : ""}.`;
-    else if (c.patientAddress) where = tr() ? `Ev adresi: ${c.patientAddress}.` : `Their home address is ${c.patientAddress}.`;
+    else if (c.patientAddress) where = tr() ? `Konumunu bilmiyorum, ev adresi: ${c.patientAddress}.` : `I don't have their exact location; their home address is ${c.patientAddress}.`;
     else where = tr() ? "Konumunu bilmiyorum." : "I do not know their location.";
     const me = c.myName ? (tr() ? ` Benim adım ${c.myName}.` : ` My name is ${c.myName}.`) : "";
     return tr()
