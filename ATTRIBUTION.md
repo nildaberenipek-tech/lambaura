@@ -14,7 +14,8 @@
 - pyEDFlib (BSD-2): reading EDF files
 - Playwright (Apache-2.0): automated browser tests of the app (not part of the app)
 - ntfy (Apache-2.0 / GPL-2.0), ntfy.sh public service: optional automatic alerts
-- The app itself uses no third-party code or fonts.
+- qrcode-generator 1.4.4 (MIT), Kazuhiko Arase: QR codes for pairing a family phone; copied into `app/vendor/qrcode.js`
+- Apart from that, the app uses no third-party code or fonts.
 
 ## Related work (not used in our code)
 - SeizeIT2 seizure detection challenge: https://biomedepi.github.io/seizure_detection_challenge

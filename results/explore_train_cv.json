@@ -14,6 +14,20 @@
    "tonic-clonic median latency s": 59.0,
    "all seizures %": 17.3,
    "false alarms / 24 h": 2.0
+  },
+  "motion + EMG": {
+   "tonic-clonic detected": "33/41",
+   "tonic-clonic %": 80.5,
+   "tonic-clonic median latency s": 50.0,
+   "all seizures %": 7.4,
+   "false alarms / 24 h": 2.0
+  },
+  "motion + heart rate + EMG": {
+   "tonic-clonic detected": "33/41",
+   "tonic-clonic %": 80.5,
+   "tonic-clonic median latency s": 59.0,
+   "all seizures %": 18.4,
+   "false alarms / 24 h": 2.0
   }
  },
  "personalisation": {

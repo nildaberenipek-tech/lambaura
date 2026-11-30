@@ -29,7 +29,11 @@ seizure: the app's job is to catch the seizure so that someone can come.
 5. **Doctor's profile** (seizure type, usual length), **seizure log**, optional **aftercare questions**
    (how do you feel, possible triggers, medication), a private **diary** with a 0-10 stress scale,
    and a **report for the doctor** (summary + spreadsheet), shared only when the patient chooses.
-6. English and Turkish; calm display; no flashing anywhere; spoken alerts can be switched off for
+6. **Family mode.** A relative or friend installs the same app in family mode by scanning a QR code
+   on the patient's phone. Their phone rings when an alert comes, shows the map, and has an
+   **"I'm coming"** button; the patient's screen then shows who is on the way. (Web version: the family
+   phone keeps the app open; when it is locked, the free ntfy app shows the same alerts.)
+7. English and Turkish; calm display; no flashing anywhere; spoken alerts can be switched off for
    people whose seizures can be triggered by sound.
 
 ## The problem
@@ -162,7 +166,30 @@ Every time the locked test set was touched before the final evaluation:
 After the final test, the app's "Real recording" screen was switched to test patient sub-031
 (`src/make_replay.py --allow-test`), and the per-patient table was computed from the same predictions.
 
-<!-- EXPLORATORY -->
+## Exploratory analyses (training patients only, after the final test)
+
+To decide what to build next we ran three experiments with 5-fold cross-validation on **training
+patients only** (`src/explore_train_cv.py`, `results/explore_train_cv.json`). The test set was not
+touched. These are not test results, and some of them did not work.
+
+| Sensors (training CV, at most 2 false alarms / 24 h) | Tonic-clonic detected | Median latency | All seizures detected |
+|---|---|---|---|
+| Motion only (the app) | 36/41 (88 %) | 57 s | 8 % |
+| Motion + heart rate (ECG) | 33/41 (80 %) | 59 s | 17 % |
+| Motion + EMG (deltoid) | 33/41 (80 %) | **50 s** | 7 % |
+| Motion + heart rate + EMG | 33/41 (80 %) | 59 s | 18 % |
+
+- **Heart rate** roughly doubles detection of *other* seizure types, but does not help tonic-clonic
+  seizures, probably because convulsions corrupt the ECG (see the figure above).
+- **EMG** brings the alarm about 7 s earlier for tonic-clonic seizures, but catches fewer of them.
+- So adding sensors to the same model does not simply make it better. A band would need a smarter way
+  to combine them (for example, separate detectors for convulsive and non-convulsive seizures).
+- **Personalisation by seizure type** (one alarm threshold per seizure profile entered by the doctor,
+  instead of one for everyone) made **no difference**: the three thresholds came out almost identical
+  (0.945-0.949) and so did detection. The per-patient test results point elsewhere: 3 of 30 patients
+  produced a third of all false alarms, so adapting to each person's own nights looks more promising.
+
+
 
 ## Limitations
 
@@ -201,14 +228,16 @@ After the final test, the app's "Real recording" screen was switched to test pat
 
 1. **Lambaura band: a chest band (~20-30 USD) with motion, ECG and EMG** (`HARDWARE.md`). It matches the
    sensor the model was trained on, and on iPhone a Bluetooth band can keep working with the screen locked.
-2. **Caregiver app**: patient and caregiver modes in the same app, paired by QR code, free push
-   notifications with an alarm sound (no SMS costs).
+2. **Family mode as a native app**: the web version needs the app open on the family phone; a native
+   app would get push notifications with an alarm sound even when locked (no SMS costs), with messages
+   end-to-end encrypted using a key shared in the QR code.
 3. **Native apps**: background monitoring on Android with the code word listened for while locked; iOS
    Critical Alerts for caregivers (needs Apple approval).
 4. **A new test set**: an external dataset or, with ethics approval, our own recordings, because the
    current test set has been used.
 5. **Home study** (with ethics approval): false alarms per night with a phone on the mattress and with the band.
-6. **Fewer false alarms**: night-only operation and adaptation to each person over their first nights.
+6. **Fewer false alarms**: night-only operation and adaptation to each person over their first nights
+   (personalisation by seizure type did not help in our training data; see Exploratory analyses).
 7. **Emergency services**: where countries offer a data or text channel to emergency numbers, send the
    alert there directly.
 

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f7f6">
   <title>Lambaura</title>
+  <!-- QR codes for pairing a family member: qrcode-generator 1.4.4 by Kazuhiko Arase, MIT licence, kept in the app -->
+  <script src="vendor/qrcode.js"></script>
   <style>
     /* ---------- Design tokens: change colours and sizes here ---------- */
     :root {
@@ -140,6 +142,18 @@
     .note-card.new { align-items: center; justify-content: center; color: var(--primary); font-weight: 600; border-style: dashed; }
     .stress-label { font-weight: 600; color: var(--primary); min-height: 22px; }
 
+    .role { display: grid; gap: 12px; margin-top: 20px; }
+    .role .btn { text-align: left; min-height: 96px; }
+    .role .btn span { display: block; font-weight: 400; font-size: 14px; margin-top: 4px; opacity: .85; }
+    .qr { display: flex; justify-content: center; margin: 12px 0; }
+    .qr svg { width: 220px; height: 220px; background: #fff; border-radius: 12px; padding: 8px; }
+    .coming { background: var(--primary-soft); color: var(--primary); border-radius: 14px; padding: 14px; font-weight: 700; display: none; margin: 12px 0; }
+    .coming.show { display: block; }
+    #cgAlert.active { background: var(--danger-soft); }
+    #cgAlert.warn.active { background: var(--warn-soft); }
+    #cgAlert.ok.active { background: var(--primary-soft); }
+    .conn { font-size: 13px; color: var(--muted); }
+    .conn.on::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin-right: 6px; }
     footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 28px; }
   </style>
 </head>
@@ -178,6 +192,59 @@
     <div class="small">It can miss seizures and it can raise false alarms. Keep following your doctor's advice.</div>
   </div>
   <button class="btn btn-primary" onclick="acceptConsent()">I understand, continue</button>
+</section>
+
+<!-- Role: who is using this phone -->
+<section id="role">
+  <div class="topbar"><div class="brand">Lambaura</div></div>
+  <h1>Who will use this phone?</h1>
+  <div class="role">
+    <button class="btn btn-primary" onclick="chooseRole('patient')">I have epilepsy<span>Watch over me at night and tell my people if something happens</span></button>
+    <button class="btn btn-soft" onclick="chooseRole('caregiver')">I'm family or a friend<span>Get an alarm on this phone when the person I look after needs help</span></button>
+  </div>
+</section>
+
+<!-- Caregiver: setup -->
+<section id="cgSetup">
+  <div class="topbar"><div class="brand">Lambaura</div></div>
+  <h1>Family mode</h1>
+  <p class="muted" id="cgSetupText">Ask the person you look after to open Lambaura, go to Settings, and show you the pairing code. Scan it with your phone camera.</p>
+  <div class="card">
+    <label for="cgName">Your name</label>
+    <input id="cgName" autocomplete="given-name" placeholder="Shown to them when you say you are coming">
+    <label for="cgCode">Or type the family code</label>
+    <input id="cgCode" autocomplete="off" placeholder="lambaura-...">
+  </div>
+  <button class="btn btn-primary" onclick="cgSave()">Start watching</button>
+  <button class="btn btn-soft" onclick="show('role')">Back</button>
+</section>
+
+<!-- Caregiver: home -->
+<section id="cgHome">
+  <div class="topbar">
+    <div class="brand">Lambaura</div>
+    <button class="link" onclick="cgReset()">Change</button>
+  </div>
+  <h1 id="cgTitle">Watching over</h1>
+  <p class="conn" id="cgConn">Connecting...</p>
+  <div class="card">
+    <p class="small">Keep this screen open and the volume up. When something happens, this phone will ring and show what to do.</p>
+    <p class="hint">This works while Lambaura is open. When the phone is locked, the free ntfy app shows the alerts instead (same family code).</p>
+    <button class="btn btn-soft" onclick="cgTestSound()">Test the alarm sound</button>
+  </div>
+  <h2>Recent</h2>
+  <div class="card" id="cgLog"><p class="muted">Nothing yet.</p></div>
+</section>
+
+<!-- Caregiver: alert -->
+<section id="cgAlert">
+  <div class="topbar"><div class="brand">Lambaura</div></div>
+  <h1 id="cgAlertTitle"></h1>
+  <div class="card"><div class="message" id="cgAlertText"></div></div>
+  <a class="btn btn-soft" id="cgMap" target="_blank" rel="noopener" style="display:none">Open the map</a>
+  <button class="btn btn-primary btn-huge" id="cgComing" onclick="cgComing()">I'm coming</button>
+  <a class="btn btn-danger" id="cgCall" href="tel:112">Call 112</a>
+  <button class="btn btn-soft" onclick="cgDismiss()">Close</button>
 </section>
 
 <!-- Settings -->
@@ -232,6 +299,17 @@
     </select>
     <label for="emergencyNo">Emergency number</label>
     <input id="emergencyNo" type="tel" value="112">
+  </div>
+
+  <h2>Family app</h2>
+  <div class="card">
+    <p class="small">Your people can install Lambaura in family mode. Their phone then rings when you need help, and they can tell you they are coming.</p>
+    <button class="btn btn-soft" type="button" onclick="showPairing()">Show pairing code</button>
+    <div id="pairBox" style="display:none">
+      <div class="qr" id="pairQr"></div>
+      <p class="hint">Scan with the other phone's camera, or send the link:</p>
+      <button class="btn btn-soft" type="button" onclick="sharePairing()">Send the link</button>
+    </div>
   </div>
 
   <h2>Automatic alerts</h2>
@@ -356,6 +434,7 @@
 <section id="countdown">
   <h1 style="margin-top:24px" id="cdTitle">Are you OK?</h1>
   <p class="muted" id="cdSub">If you don't answer, your people will be alerted.</p>
+  <div class="coming" id="comingCd"></div>
   <div class="ring">
     <svg width="220" height="220" viewBox="0 0 220 220">
       <circle cx="110" cy="110" r="100" fill="none" stroke="rgba(180,105,14,.15)" stroke-width="12"/>
@@ -372,6 +451,7 @@
   <div class="topbar"><div class="brand">Lambaura</div></div>
   <h1 style="color:var(--danger)" id="alertTitle">Getting help</h1>
   <p id="alertAuto" style="font-weight:600"></p>
+  <div class="coming" id="comingAlert"></div>
   <a class="btn btn-danger btn-huge" id="callBtn" href="tel:112">Call 112</a>
   <div class="card">
     <p class="small muted">Message to your people</p>
@@ -549,7 +629,7 @@
     }
     if (navigator.geolocation) navigator.geolocation.getCurrentPosition(() => {}, () => {}, { timeout: 8000 });
     store("consent", { time: new Date().toISOString(), version: 2 });
-    openSettings();
+    show("role");
   }
 
   // ---------- settings ----------
@@ -613,17 +693,18 @@
   let ntfyTopic = "";
   function newTopic() {
     const a = new Uint8Array(8); crypto.getRandomValues(a);
-    return "beside-" + [...a].map(b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+    return "lambaura-" + [...a].map(b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
   }
   function renderNtfy() {
     document.getElementById("ntfyBox").style.display = document.getElementById("ntfyOn").checked ? "block" : "none";
     document.getElementById("ntfyCode").textContent = ntfyTopic;
     document.querySelectorAll(".ntfyUrl").forEach(e => e.textContent = "https://ntfy.sh/" + ntfyTopic);
   }
-  async function ntfySend(topic, title, message, priority, click) {
+  async function ntfySend(topic, title, message, priority, click, kind) {
     // JSON publish to the root URL, no custom headers: a simple request without CORS preflight
     const body = { topic, title, message, priority };
     if (click) body.click = click;
+    if (kind) body.tags = ["lb-" + kind];          // lets the family app know what kind of message this is
     const r = await fetch("https://ntfy.sh/", { method: "POST", body: JSON.stringify(body) });
     if (!r.ok) throw new Error("ntfy " + r.status);
   }
@@ -631,14 +712,14 @@
     const st = document.getElementById("ntfyStatus");
     st.textContent = T("Sending...");
     try {
-      await ntfySend(ntfyTopic, T("Lambaura test"), T("This is a test from Lambaura. If you can read it, alerts work."), 3);
+      await ntfySend(ntfyTopic, T("Lambaura test"), T("This is a test from Lambaura. If you can read it, alerts work."), 3, undefined, "test");
       st.textContent = T("Sent. Check their phone.");
     } catch (e) { st.textContent = T("Could not send. Check the internet connection.") + " (" + e.message + ")"; }
   }
-  async function notify(title, message, priority, click) {
+  async function notify(title, message, priority, click, kind) {
     const p = profile();
     if (!p.ntfyOn || !p.ntfyTopic) return "off";
-    try { await ntfySend(p.ntfyTopic, title, message, priority, click); return "sent"; } catch (e) { return "failed"; }
+    try { await ntfySend(p.ntfyTopic, title, message, priority, click, kind); return "sent"; } catch (e) { return "failed"; }
   }
 
   // ---------- messages ----------
@@ -715,6 +796,7 @@
     if (typeof DeviceMotionEvent !== "undefined" && DeviceMotionEvent.requestPermission) {
       try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
     }
+    listenFamily();
     if (!watching) {
       detector = makeDetector();
       sleepStartedAt = Date.now();
@@ -757,13 +839,15 @@
     highAttentionUntil = Date.now() + 10 * 60 * 1000;
     const text = auraText(), first = contactsOrDemo()[0];
     startCountdown("aura");
-    notify(T("Aura reported"), text, 4).then(r => { if (r !== "sent") openMessage(profile().channel || "sms", text, first.phone); });
+    notify(T("Aura reported"), text, 4, undefined, "aura").then(r => { if (r !== "sent") openMessage(profile().channel || "sms", text, first.phone); });
   }
 
   // ---------- "Are you OK?" countdown ----------
   let timer = null, reason = "", eventId = null, countdownStartedAt = 0, countingDown = false, cdTotal = 20;
   function startCountdown(why) {
     reason = why; countingDown = true;
+    listenFamily();
+    ["comingAlert", "comingCd"].forEach(id => document.getElementById(id).classList.remove("show"));
     countdownStartedAt = Date.now();
     const p = profile();
     cdTotal = why === "aura" ? (p.auraSec || 60) : (p.cdSec || 20);
@@ -774,7 +858,7 @@
       // tell people at once, without waiting for the countdown
       notify(tr() ? "Lambaura: olası nöbet" : "Lambaura: possible seizure",
              tr() ? `${whoName()} için olası bir nöbet algılandı. Şu an kendisine soruyoruz. ${cdTotal} saniye içinde cevap gelmezse tekrar yazacağız.`
-                  : `A possible seizure was detected for ${whoName()}. We are asking them now. If there is no answer in ${cdTotal} seconds we will message you again.`, 4);
+                  : `A possible seizure was detected for ${whoName()}. We are asking them now. If there is no answer in ${cdTotal} seconds we will message you again.`, 4, undefined, "possible");
     }
     document.getElementById("cdTitle").textContent = T("Are you OK?");
     document.getElementById("cdSub").textContent = T(why === "aura" ? "Your people know about the aura. Tap below if you are fine."
@@ -799,7 +883,7 @@
     const e = findLog(eventId), after = e && e.outcome === "people alerted";
     updateLog(eventId, { outcome: after ? "false alarm (after alert)" : "answered: I'm OK",
                          response_s: Math.round((Date.now() - countdownStartedAt) / 1000) });
-    if (reason !== "test") notify(T("Lambaura: all OK"), tr() ? `${whoName()} "İyiyim" dedi.` : `${whoName()} answered: I'm OK.`, 3);
+    if (reason !== "test") notify(T("Lambaura: all OK"), tr() ? `${whoName()} "İyiyim" dedi.` : `${whoName()} answered: I'm OK.`, 3, undefined, "ok");
     if (reason === "test" || reason === "aura") { watching ? show("sleep") : goHome(); return; }
     openAftercare();
   }
@@ -827,7 +911,7 @@
       const note = document.getElementById("alertAuto");
       note.textContent = "";
       notify(test ? T("Lambaura test") : (tr() ? "Lambaura: ACİL, cevap yok" : "Lambaura: EMERGENCY, no answer"),
-             alertMessage, test ? 3 : 5, where.startsWith("http") ? where : undefined).then(r => {
+             alertMessage, test ? 3 : 5, where.startsWith("http") ? where : undefined, test ? "test" : "emergency").then(r => {
         note.textContent = T(r === "sent" ? "Your people were alerted automatically." : "Opening your message app...");
         // If ntfy already reached people, stay on this page: opening the message app would send Lambaura to the
         // background and stop the spoken instructions. Otherwise open the message app right away.
@@ -1183,6 +1267,145 @@
     }
   }
 
+  // ---------- family app: pairing (patient side) ----------
+  function pairLink() {
+    const p = profile(), u = new URL(location.href);
+    u.search = "?pair=" + encodeURIComponent(p.ntfyTopic || ntfyTopic) + "&name=" + encodeURIComponent(p.myName || "");
+    u.hash = "";
+    return u.toString();
+  }
+  function showPairing() {
+    // pairing uses the same family code as automatic alerts, so switch those on
+    document.getElementById("ntfyOn").checked = true; renderNtfy();
+    const p = profile(); p.ntfyOn = true; p.ntfyTopic = ntfyTopic; p.myName = document.getElementById("myName").value.trim() || p.myName; store("profile", p);
+    const box = document.getElementById("pairQr");
+    box.innerHTML = "";
+    if (window.qrcode) { const q = qrcode(0, "M"); q.addData(pairLink()); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); }
+    else box.textContent = T("Could not draw the code. Use Send the link.");
+    document.getElementById("pairBox").style.display = "block";
+  }
+  async function sharePairing() {
+    const link = pairLink(), text = T("Open this to get an alarm on your phone if I need help:") + " " + link;
+    if (navigator.share) { try { await navigator.share({ title: "Lambaura", text, url: link }); return; } catch (e) { return; } }
+    openMessage(profile().channel || "sms", text, contactsOrDemo()[0].phone);
+  }
+
+  // ---------- family app: the patient hears "I'm coming" ----------
+  let familyES = null;
+  function listenFamily() {
+    const p = profile();
+    if (familyES || !p.ntfyOn || !p.ntfyTopic || !window.EventSource) return;
+    try {
+      familyES = new EventSource("https://ntfy.sh/" + encodeURIComponent(p.ntfyTopic) + "/sse");
+      familyES.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+        if (!(m.tags || []).includes("lb-coming")) return;
+        const txt = m.message || T("Someone is coming");
+        ["comingAlert", "comingCd"].forEach(id => { const e = document.getElementById(id); e.textContent = txt; e.classList.add("show"); });
+        addLog({ kind: "family", text: "Family replied", outcome: txt });
+      };
+    } catch (e) {}
+  }
+
+  // ---------- family app: caregiver mode ----------
+  let cgES = null, audioCtx = null, ringTimer = null, cgLast = null;
+  function cgProfile() { return load("caregiver", null); }
+  function chooseRole(r) {
+    const p = profile(); p.role = r; store("profile", p);
+    if (r === "patient") openSettings(); else cgOpenSetup();
+  }
+  function cgOpenSetup(name) {
+    const c = cgProfile() || {};
+    document.getElementById("cgName").value = c.myName || "";
+    document.getElementById("cgCode").value = c.topic || "";
+    if (name) document.getElementById("cgSetupText").textContent =
+      tr() ? `${name} seni Lambaura'da yakını olarak ekledi. Adını yaz ve izlemeye başla.` : `${name} added you as their family contact in Lambaura. Enter your name and start watching.`;
+    show("cgSetup");
+  }
+  function cgSave() {
+    const topic = document.getElementById("cgCode").value.trim();
+    if (!/^(lambaura|beside)-[a-z0-9]{6,}$/.test(topic)) { alert(T("Please scan the pairing code or type the family code.")); return; }
+    const prev = cgProfile() || {};
+    store("caregiver", { ...prev, topic, myName: document.getElementById("cgName").value.trim(), patientName: prev.patientName || "" });
+    const p = profile(); p.role = "caregiver"; store("profile", p);
+    unlockAudio(); cgHomeOpen();
+  }
+  function cgReset() { if (cgES) { cgES.close(); cgES = null; } cgOpenSetup(); }
+  function cgHomeOpen() {
+    const c = cgProfile();
+    document.getElementById("cgTitle").textContent = c.patientName ? (tr() ? `${c.patientName} için izliyorsun` : `Watching over ${c.patientName}`) : T("Watching over");
+    cgRenderLog(); show("cgHome"); keepAwake(); cgConnect();
+  }
+  function cgConnect() {
+    const c = cgProfile(), conn = document.getElementById("cgConn");
+    if (!c || cgES || !window.EventSource) return;
+    cgES = new EventSource("https://ntfy.sh/" + encodeURIComponent(c.topic) + "/sse");
+    cgES.onopen = () => { conn.textContent = T("Connected. Waiting quietly."); conn.classList.add("on"); };
+    cgES.onerror = () => { conn.textContent = T("Connection lost. Trying again..."); conn.classList.remove("on"); };
+    cgES.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.event && m.event !== "message") return;
+      const kind = ((m.tags || []).find(t => t.startsWith("lb-")) || "lb-other").slice(3);
+      if (kind === "coming") return;                       // our own replies
+      const log = load("cgLog", []); log.unshift({ time: new Date().toISOString(), kind, title: m.title || "", text: m.message || "" });
+      store("cgLog", log.slice(0, 200)); cgRenderLog();
+      cgShowAlert(kind, m.title || "Lambaura", m.message || "", m.click);
+    };
+  }
+  function cgRenderLog() {
+    const box = document.getElementById("cgLog"), log = load("cgLog", []);
+    box.innerHTML = log.length ? "" : '<p class="muted">' + T("Nothing yet.") + "</p>";
+    log.slice(0, 20).forEach(e => {
+      const row = document.createElement("div"); row.className = "log-item";
+      row.innerHTML = '<div><div class="t"></div><div class="small muted w"></div></div>';
+      row.querySelector(".t").textContent = e.title; row.querySelector(".w").textContent = new Date(e.time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      box.appendChild(row);
+    });
+  }
+  function cgShowAlert(kind, title, text, click) {
+    cgLast = kind;
+    const sec = document.getElementById("cgAlert");
+    sec.classList.toggle("warn", kind === "possible" || kind === "aura");
+    sec.classList.toggle("ok", kind === "ok" || kind === "test");
+    document.getElementById("cgAlertTitle").textContent = title;
+    document.getElementById("cgAlertText").textContent = text;
+    const map = document.getElementById("cgMap");
+    map.style.display = click ? "block" : "none"; if (click) map.href = click;
+    document.getElementById("cgComing").style.display = kind === "ok" || kind === "test" ? "none" : "block";
+    document.getElementById("cgCall").style.display = kind === "emergency" ? "block" : "none";
+    show("cgAlert");
+    ring(kind);
+    if (navigator.vibrate) navigator.vibrate(kind === "emergency" ? [800, 300, 800, 300, 800] : [400, 200, 400]);
+  }
+  function unlockAudio() {
+    try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
+  }
+  function beep(f, d) {
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = f; o.type = "sine"; o.connect(g); g.connect(audioCtx.destination);
+    const t = audioCtx.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.05);
+  }
+  function ring(kind) {
+    clearInterval(ringTimer);
+    if (kind === "ok") { beep(660, 0.25); return; }
+    if (kind === "test" || kind === "aura") { beep(880, 0.35); setTimeout(() => beep(880, 0.35), 500); return; }
+    const pattern = () => { beep(988, 0.35); setTimeout(() => beep(740, 0.35), 450); };
+    pattern(); ringTimer = setInterval(pattern, kind === "emergency" ? 1200 : 2500);
+  }
+  function cgTestSound() { unlockAudio(); ring("aura"); }
+  async function cgComing() {
+    clearInterval(ringTimer);
+    const c = cgProfile(), name = c.myName || T("Someone");
+    const btn = document.getElementById("cgComing");
+    try {
+      await ntfySend(c.topic, tr() ? `${name} geliyor` : `${name} is coming`, tr() ? `${name} yolda.` : `${name} is on the way.`, 4, undefined, "coming");
+      btn.textContent = T("They know you are coming");
+    } catch (e) { btn.textContent = T("Could not send. Check the internet connection."); }
+  }
+  function cgDismiss() { clearInterval(ringTimer); document.getElementById("cgComing").textContent = T("I'm coming"); cgHomeOpen(); }
+
   // ---------- small logo next to the brand name on every screen ----------
   const MARK = document.querySelector("#splash .mark").outerHTML.replace('class="mark"', 'class="mini"')
     .replace('width="92" height="88"', 'width="26" height="25"');
@@ -1192,7 +1415,16 @@
   i18n.setLang(profile().lang || i18n.detectLang());
   applyCalm(profile().calm);
   document.getElementById("slogan").textContent = T(SLOGAN);
-  if (!load("consent", null)) show("consent");
+  const params = new URLSearchParams(location.search);
+  if (params.get("pair")) {
+    // opened from a pairing link or QR code: this phone becomes a family phone
+    const prev = cgProfile() || {};
+    store("caregiver", { ...prev, topic: params.get("pair"), patientName: params.get("name") || prev.patientName || "" });
+    history.replaceState(null, "", location.pathname);
+    cgOpenSetup(params.get("name"));
+  } else if (profile().role === "caregiver" && cgProfile()) cgHomeOpen();
+  else if (!load("consent", null)) show("consent");
+  else if (!profile().role && !profile().szType) show("role");
   else profile().szType ? goHome() : openSettings();
   const calmNow = profile().calm || matchMedia("(prefers-reduced-motion: reduce)").matches;
   setTimeout(() => document.getElementById("splash").classList.add("hide"), calmNow ? 300 : 1700);

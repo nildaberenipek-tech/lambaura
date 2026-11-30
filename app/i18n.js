@@ -268,6 +268,47 @@
     "A false alarm went off before the seizure.": "Nöbetten önce bir yanlış alarm çaldı.",
     "The seizure has started. The detector is watching...": "Nöbet başladı. Dedektör izliyor...",
 
+    // roles and family mode
+    "Who will use this phone?": "Bu telefonu kim kullanacak?",
+    "I have epilepsy": "Epilepsim var",
+    "Watch over me at night and tell my people if something happens": "Gece beni izle ve bir şey olursa yakınlarıma haber ver",
+    "I'm family or a friend": "Hasta yakınıyım ya da arkadaşıyım",
+    "Get an alarm on this phone when the person I look after needs help": "Baktığım kişinin yardıma ihtiyacı olunca bu telefon çalsın",
+    "Family mode": "Yakın modu",
+    "Ask the person you look after to open Lambaura, go to Settings, and show you the pairing code. Scan it with your phone camera.":
+      "Baktığın kişiden Lambaura'yı açıp Ayarlar'dan eşleştirme kodunu göstermesini iste. Kodu telefonunun kamerasıyla tara.",
+    "Shown to them when you say you are coming": "\"Geliyorum\" dediğinde ona gösterilir",
+    "Or type the family code": "Ya da aile kodunu yaz",
+    "Start watching": "İzlemeye başla",
+    "Change": "Değiştir",
+    "Watching over": "İzliyorsun",
+    "Connecting...": "Bağlanıyor...",
+    "Connected. Waiting quietly.": "Bağlandı. Sessizce bekliyor.",
+    "Connection lost. Trying again...": "Bağlantı koptu. Tekrar deneniyor...",
+    "Keep this screen open and the volume up. When something happens, this phone will ring and show what to do.":
+      "Bu ekranı açık ve sesi açık tut. Bir şey olursa bu telefon çalar ve ne yapacağını gösterir.",
+    "This works while Lambaura is open. When the phone is locked, the free ntfy app shows the alerts instead (same family code).":
+      "Bu, Lambaura açıkken çalışır. Telefon kilitliyken uyarıları ücretsiz ntfy uygulaması gösterir (aynı aile kodu).",
+    "Test the alarm sound": "Alarm sesini dene",
+    "Recent": "Son olaylar",
+    "Open the map": "Haritayı aç",
+    "I'm coming": "Geliyorum",
+    "They know you are coming": "Geldiğini biliyor",
+    "Someone": "Biri",
+    "Someone is coming": "Biri geliyor",
+    "Family replied": "Yakın cevap verdi",
+    "Call 112": "Ara: 112",
+    "Close": "Kapat",
+    "Family app": "Yakın uygulaması",
+    "Your people can install Lambaura in family mode. Their phone then rings when you need help, and they can tell you they are coming.":
+      "Yakınların Lambaura'yı yakın modunda kurabilir. Yardıma ihtiyacın olunca onların telefonu çalar ve sana geldiklerini söyleyebilirler.",
+    "Show pairing code": "Eşleştirme kodunu göster",
+    "Scan with the other phone's camera, or send the link:": "Diğer telefonun kamerasıyla tara ya da linki gönder:",
+    "Send the link": "Linki gönder",
+    "Could not draw the code. Use Send the link.": "Kod çizilemedi. \"Linki gönder\"i kullan.",
+    "Open this to get an alarm on your phone if I need help:": "Yardıma ihtiyacım olursa telefonunda alarm çalması için bunu aç:",
+    "Please scan the pairing code or type the family code.": "Lütfen eşleştirme kodunu tara ya da aile kodunu yaz.",
+
     "Dr. ...": "Dr. ..."
   };
 
