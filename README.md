@@ -30,8 +30,10 @@ seizure: the app's job is to catch the seizure so that someone can come.
    (how do you feel, possible triggers, medication), a private **diary** with a 0-10 stress scale,
    and a **report for the doctor** (summary + spreadsheet), shared only when the patient chooses.
 6. **Family mode.** A relative or friend installs the same app in family mode by scanning a QR code
-   on the patient's phone. Their phone rings when an alert comes, shows the map, and has an
-   **"I'm coming"** button; the patient's screen then shows who is on the way. (Web version: the family
+   on the patient's phone. It shows whether sleep mode is on, rings (choice of three sounds) when an
+   alert comes, shows how long ago it arrived (with a call-now warning after 5 minutes), the map, a
+   call button and short first-aid steps, and has an **"I'm coming"** button; the patient's screen then
+   shows who is on the way. (Web version: the family
    phone keeps the app open; when it is locked, the free ntfy app shows the same alerts.)
 7. English and Turkish; calm display; no flashing anywhere; spoken alerts can be switched off for
    people whose seizures can be triggered by sound.

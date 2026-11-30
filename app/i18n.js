@@ -289,7 +289,6 @@
       "Bu ekranı açık ve sesi açık tut. Bir şey olursa bu telefon çalar ve ne yapacağını gösterir.",
     "This works while Lambaura is open. When the phone is locked, the free ntfy app shows the alerts instead (same family code).":
       "Bu, Lambaura açıkken çalışır. Telefon kilitliyken uyarıları ücretsiz ntfy uygulaması gösterir (aynı aile kodu).",
-    "Test the alarm sound": "Alarm sesini dene",
     "Recent": "Son olaylar",
     "Open the map": "Haritayı aç",
     "I'm coming": "Geliyorum",
@@ -309,6 +308,25 @@
     "Could not draw the code. Use Send the link.": "Kod çizilemedi. \"Linki gönder\"i kullan.",
     "Open this to get an alarm on your phone if I need help:": "Yardıma ihtiyacım olursa telefonunda alarm çalması için bunu aç:",
     "Please scan the pairing code or type the family code.": "Lütfen eşleştirme kodunu tara ya da aile kodunu yaz.",
+
+    "Sleep mode: unknown": "Uyku modu: bilinmiyor",
+    "The person you look after": "Baktığın kişi",
+    "Alarm sound": "Alarm sesi",
+    "Chime": "Zil", "Bell": "Çan", "Pulse": "Nabız",
+    "Play it": "Dinle",
+    "Over 5 minutes. Call the emergency number now.": "5 dakikayı geçti. Acil numarayı şimdi ara.",
+    "Call": "Ara",
+    "When you get there": "Yanına vardığında",
+    "Stay with them and note the time.": "Yanında kal ve saati not et.",
+    "Move hard or sharp things away. Put something soft under their head.": "Sert ya da keskin eşyaları uzaklaştır. Başının altına yumuşak bir şey koy.",
+    "Do not hold them down. Put nothing in their mouth.": "Onu tutmaya çalışma. Ağzına hiçbir şey koyma.",
+    "When the jerking stops, turn them onto their side and check their breathing.": "Kasılmalar durunca onu yan yatır ve nefes alıp almadığını kontrol et.",
+    "Call the emergency number if it lasts over 5 minutes, another seizure follows, they are hurt, or breathing is difficult.":
+      "5 dakikadan uzun sürerse, ardından yeni bir nöbet gelirse, yaralandıysa ya da nefes almakta zorlanıyorsa acil numarayı ara.",
+    "Your phone number (optional)": "Telefon numaran (isteğe bağlı)",
+    "So family can call you": "Yakınların seni arayabilsin diye",
+    "Make a new family code": "Yeni aile kodu oluştur",
+    "Your family will need to pair again with the new code. Continue?": "Yakınlarının yeni kodla tekrar eşleşmesi gerekecek. Devam edilsin mi?",
 
     "Dr. ...": "Dr. ..."
   };

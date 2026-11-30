@@ -152,6 +152,25 @@
     #cgAlert.active { background: var(--danger-soft); }
     #cgAlert.warn.active { background: var(--warn-soft); }
     #cgAlert.ok.active { background: var(--primary-soft); }
+    .pt-card { display: flex; gap: 14px; align-items: center; }
+    .avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--primary-soft); color: var(--primary);
+              display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; flex: none; }
+    .pill { display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; margin-top: 4px;
+            background: var(--line); color: var(--muted); }
+    .pill.on { background: var(--primary-soft); color: var(--primary); }
+    .tl { position: relative; padding-left: 22px; }
+    .tl-item { position: relative; padding: 8px 0 12px; }
+    .tl-item::before { content: ""; position: absolute; left: -22px; top: 13px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+    .tl-item::after { content: ""; position: absolute; left: -18px; top: 26px; bottom: -6px; width: 2px; background: var(--line); }
+    .tl-item:last-child::after { display: none; }
+    .tl-item.k-emergency::before { background: var(--danger); }
+    .tl-item.k-possible::before, .tl-item.k-aura::before { background: var(--warn); }
+    .tl-item.k-ok::before, .tl-item.k-status-on::before { background: var(--primary); }
+    .elapsed { font-size: 15px; font-weight: 600; color: var(--muted); }
+    .late { background: var(--danger); color: #fff; border-radius: 14px; padding: 14px; font-weight: 700; display: none; margin: 12px 0; }
+    .late.show { display: block; }
+    ol.aid { margin: 6px 0 0 20px; padding: 0; }
+    ol.aid li { margin: 6px 0; }
     .conn { font-size: 13px; color: var(--muted); }
     .conn.on::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin-right: 6px; }
     footer { text-align: center; font-size: 12px; color: var(--muted); margin-top: 28px; }
@@ -225,25 +244,46 @@
     <div class="brand">Lambaura</div>
     <button class="link" onclick="cgReset()">Change</button>
   </div>
-  <h1 id="cgTitle">Watching over</h1>
-  <p class="conn" id="cgConn">Connecting...</p>
+  <div class="card pt-card">
+    <div class="avatar" id="cgAvatar">?</div>
+    <div>
+      <div style="font-weight:700;font-size:19px" id="cgTitle">Watching over</div>
+      <span class="pill" id="cgStatus">Sleep mode: unknown</span>
+      <div class="conn" id="cgConn" style="margin-top:6px">Connecting...</div>
+    </div>
+  </div>
   <div class="card">
     <p class="small">Keep this screen open and the volume up. When something happens, this phone will ring and show what to do.</p>
+    <label>Alarm sound</label>
+    <div class="chips" id="cgSound"></div>
+    <button class="btn btn-soft" onclick="cgTestSound()">Play it</button>
     <p class="hint">This works while Lambaura is open. When the phone is locked, the free ntfy app shows the alerts instead (same family code).</p>
-    <button class="btn btn-soft" onclick="cgTestSound()">Test the alarm sound</button>
   </div>
   <h2>Recent</h2>
-  <div class="card" id="cgLog"><p class="muted">Nothing yet.</p></div>
+  <div class="card"><div class="tl" id="cgLog"></div></div>
 </section>
 
 <!-- Caregiver: alert -->
 <section id="cgAlert">
   <div class="topbar"><div class="brand">Lambaura</div></div>
   <h1 id="cgAlertTitle"></h1>
+  <div class="elapsed" id="cgElapsed"></div>
+  <div class="late" id="cgLate">Over 5 minutes. Call the emergency number now.</div>
   <div class="card"><div class="message" id="cgAlertText"></div></div>
-  <a class="btn btn-soft" id="cgMap" target="_blank" rel="noopener" style="display:none">Open the map</a>
   <button class="btn btn-primary btn-huge" id="cgComing" onclick="cgComing()">I'm coming</button>
+  <a class="btn btn-soft" id="cgCallPt" href="#" style="display:none">Call</a>
+  <a class="btn btn-soft" id="cgMap" target="_blank" rel="noopener" style="display:none">Open the map</a>
   <a class="btn btn-danger" id="cgCall" href="tel:112">Call 112</a>
+  <div class="card" id="cgAid">
+    <strong>When you get there</strong>
+    <ol class="aid small">
+      <li>Stay with them and note the time.</li>
+      <li>Move hard or sharp things away. Put something soft under their head.</li>
+      <li>Do not hold them down. Put nothing in their mouth.</li>
+      <li>When the jerking stops, turn them onto their side and check their breathing.</li>
+      <li>Call the emergency number if it lasts over 5 minutes, another seizure follows, they are hurt, or breathing is difficult.</li>
+    </ol>
+  </div>
   <button class="btn btn-soft" onclick="cgDismiss()">Close</button>
 </section>
 
@@ -267,6 +307,8 @@
     <input id="myName" autocomplete="name" placeholder="Used in your emergency message">
     <label for="myAddress">Home address (optional)</label>
     <input id="myAddress" autocomplete="street-address" placeholder="So help can find you">
+    <label for="myPhone">Your phone number (optional)</label>
+    <input id="myPhone" type="tel" autocomplete="tel" placeholder="So family can call you">
   </div>
 
   <h2>From your doctor</h2>
@@ -325,6 +367,7 @@
       </ol>
       <div class="message" id="ntfyCode" style="font-size:20px;font-weight:700;text-align:center;margin:10px 0;user-select:all"></div>
       <button class="btn btn-soft" type="button" onclick="testNtfy()">Send a test alert</button>
+      <button class="btn btn-soft" type="button" onclick="newFamilyCode()">Make a new family code</button>
       <p class="hint" id="ntfyStatus"></p>
       <p class="hint">Alerts pass through the ntfy.sh service. Anyone with the code can read them, so only share it with your people.</p>
     </div>
@@ -645,7 +688,7 @@
     const p = profile();
     const set = (id, v) => { document.getElementById(id).value = v; };
     set("lang", i18n.getLang());
-    set("myName", p.myName || ""); set("myAddress", p.myAddress || "");
+    set("myName", p.myName || ""); set("myAddress", p.myAddress || ""); set("myPhone", p.myPhone || "");
     set("szType", p.szType || "tonic-clonic"); set("typicalS", p.typicalS || 90);
     document.getElementById("soundSensitive").checked = !!p.soundSensitive;
     set("docName", p.docName || ""); set("docEmail", p.docEmail || "");
@@ -680,7 +723,7 @@
       .map(r => ({ name: r.querySelector(".c-name").value.trim(), phone: r.querySelector(".c-phone").value.trim() }))
       .filter(c => c.phone);
     store("profile", {
-      ...profile(), lang: i18n.getLang(), myName: v("myName"), myAddress: v("myAddress"),
+      ...profile(), lang: i18n.getLang(), myName: v("myName"), myAddress: v("myAddress"), myPhone: v("myPhone"),
       szType: v("szType"), typicalS: Number(v("typicalS")) || 90,
       soundSensitive: document.getElementById("soundSensitive").checked,
       docName: v("docName"), docEmail: v("docEmail"), contacts, channel: v("channel"),
@@ -696,6 +739,12 @@
   function newTopic() {
     const a = new Uint8Array(8); crypto.getRandomValues(a);
     return "lambaura-" + [...a].map(b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+  }
+  function newFamilyCode() {
+    if (!confirm(T("Your family will need to pair again with the new code. Continue?"))) return;
+    ntfyTopic = newTopic(); renderNtfy();
+    const p = profile(); p.ntfyTopic = ntfyTopic; store("profile", p);
+    if (document.getElementById("pairBox").style.display === "block") showPairing();
   }
   function renderNtfy() {
     document.getElementById("ntfyBox").style.display = document.getElementById("ntfyOn").checked ? "block" : "none";
@@ -804,6 +853,8 @@
       sleepStartedAt = Date.now();
       window.addEventListener("devicemotion", onMotion);
     }
+    if (!watching) notify(tr() ? "Uyku modu açık" : "Sleep mode on",
+      tr() ? `${whoName()} uyku modunu açtı (${timeNow()}).` : `${whoName()} started sleep mode at ${timeNow()}.`, 2, undefined, "status-on");
     watching = true;
     document.getElementById("statusDot").classList.add("on");
     document.getElementById("statusText").innerHTML = "<strong>" + T("Sleep mode is on") + "</strong>";
@@ -815,6 +866,8 @@
     show("sleep");
   }
   function stopSleep() {
+    if (watching) notify(tr() ? "Uyku modu kapalı" : "Sleep mode off",
+      tr() ? `${whoName()} uyku modunu kapattı (${timeNow()}).` : `${whoName()} stopped sleep mode at ${timeNow()}.`, 2, undefined, "status-off");
     if (watching && sleepStartedAt) addLog({ kind: "sleep", text: "Sleep mode", duration_s: Math.round((Date.now() - sleepStartedAt) / 1000) });
     watching = false;
     if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
@@ -1272,7 +1325,9 @@
   // ---------- family app: pairing (patient side) ----------
   function pairLink() {
     const p = profile(), u = new URL(location.href);
-    u.search = "?pair=" + encodeURIComponent(p.ntfyTopic || ntfyTopic) + "&name=" + encodeURIComponent(p.myName || "");
+    const phone = document.getElementById("myPhone").value.trim() || p.myPhone || "";
+    u.search = "?pair=" + encodeURIComponent(p.ntfyTopic || ntfyTopic) + "&name=" + encodeURIComponent(p.myName || "") +
+               (phone ? "&phone=" + encodeURIComponent(phone) : "");
     u.hash = "";
     return u.toString();
   }
@@ -1334,15 +1389,26 @@
     unlockAudio(); cgHomeOpen();
   }
   function cgReset() { if (cgES) { cgES.close(); cgES = null; } cgOpenSetup(); }
+  const SOUNDS = ["Chime", "Bell", "Pulse"];
   function cgHomeOpen() {
     const c = cgProfile();
-    document.getElementById("cgTitle").textContent = c.patientName ? (tr() ? `${c.patientName} için izliyorsun` : `Watching over ${c.patientName}`) : T("Watching over");
-    cgRenderLog(); show("cgHome"); keepAwake(); cgConnect();
+    document.getElementById("cgTitle").textContent = c.patientName || T("The person you look after");
+    document.getElementById("cgAvatar").textContent = (c.patientName || "?").trim().charAt(0).toUpperCase() || "?";
+    chips("cgSound", SOUNDS, true, [c.sound || "Chime"]);
+    document.querySelectorAll("#cgSound input").forEach(i => i.onchange = () => { const x = cgProfile(); x.sound = i.value; store("caregiver", x); cgTestSound(); });
+    cgRenderStatus(); cgRenderLog(); show("cgHome"); keepAwake(); cgConnect();
+  }
+  function cgRenderStatus() {
+    const c = cgProfile(), el = document.getElementById("cgStatus");
+    el.classList.toggle("on", c.status === "on");
+    el.textContent = c.status === "on" ? (tr() ? `Uyku modu açık, ${c.statusTime}'den beri` : `Sleep mode on since ${c.statusTime}`)
+                   : c.status === "off" ? (tr() ? `Uyku modu kapalı (${c.statusTime})` : `Sleep mode off (${c.statusTime})`) : T("Sleep mode: unknown");
   }
   function cgConnect() {
     const c = cgProfile(), conn = document.getElementById("cgConn");
     if (!c || cgES || !window.EventSource) return;
-    cgES = new EventSource("https://ntfy.sh/" + encodeURIComponent(c.topic) + "/sse");
+    // since=12h: ntfy keeps recent messages, so the status is right even if this phone joins later
+    cgES = new EventSource("https://ntfy.sh/" + encodeURIComponent(c.topic) + "/sse?since=12h");
     cgES.onopen = () => { conn.textContent = T("Connected. Waiting quietly."); conn.classList.add("on"); };
     cgES.onerror = () => { conn.textContent = T("Connection lost. Trying again..."); conn.classList.remove("on"); };
     cgES.onmessage = ev => {
@@ -1350,23 +1416,49 @@
       if (m.event && m.event !== "message") return;
       const kind = ((m.tags || []).find(t => t.startsWith("lb-")) || "lb-other").slice(3);
       if (kind === "coming") return;                       // our own replies
-      const log = load("cgLog", []); log.unshift({ time: new Date().toISOString(), kind, title: m.title || "", text: m.message || "" });
-      store("cgLog", log.slice(0, 200)); cgRenderLog();
-      cgShowAlert(kind, m.title || "Lambaura", m.message || "", m.click);
+      const seen = load("cgSeen", []);
+      if (m.id && seen.includes(m.id)) return;
+      if (m.id) store("cgSeen", [m.id, ...seen].slice(0, 300));
+      const when = m.time ? new Date(m.time * 1000) : new Date(), fresh = Date.now() - when < 120000;
+      const log = load("cgLog", []); log.unshift({ time: when.toISOString(), kind, title: m.title || "", text: m.message || "" });
+      log.sort((a, b) => b.time.localeCompare(a.time));
+      store("cgLog", log.slice(0, 200));
+      if (kind === "status-on" || kind === "status-off") {
+        const x = cgProfile(); x.status = kind === "status-on" ? "on" : "off";
+        x.statusTime = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); store("caregiver", x);
+        cgRenderStatus(); cgRenderLog(); return;
+      }
+      cgRenderLog();
+      if (fresh) cgShowAlert(kind, m.title || "Lambaura", m.message || "", m.click, when);      // never ring for old messages
     };
   }
   function cgRenderLog() {
     const box = document.getElementById("cgLog"), log = load("cgLog", []);
     box.innerHTML = log.length ? "" : '<p class="muted">' + T("Nothing yet.") + "</p>";
     log.slice(0, 20).forEach(e => {
-      const row = document.createElement("div"); row.className = "log-item";
-      row.innerHTML = '<div><div class="t"></div><div class="small muted w"></div></div>';
-      row.querySelector(".t").textContent = e.title; row.querySelector(".w").textContent = new Date(e.time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      const row = document.createElement("div"); row.className = "tl-item k-" + e.kind;
+      row.innerHTML = '<div style="font-weight:600" class="t"></div><div class="small muted w"></div>';
+      row.querySelector(".t").textContent = e.title;
+      row.querySelector(".w").textContent = new Date(e.time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
       box.appendChild(row);
     });
   }
-  function cgShowAlert(kind, title, text, click) {
-    cgLast = kind;
+  let cgAlertAt = 0, cgTick = null;
+  function cgShowAlert(kind, title, text, click, when) {
+    cgLast = kind; cgAlertAt = (when || new Date()).getTime();
+    const c = cgProfile(), urgent = kind === "possible" || kind === "emergency";
+    const callPt = document.getElementById("cgCallPt");
+    callPt.style.display = c.patientPhone && kind !== "test" ? "block" : "none";
+    if (c.patientPhone) { callPt.href = "tel:" + c.patientPhone.replace(/[^0-9+]/g, ""); callPt.textContent = (tr() ? "Ara: " : "Call ") + (c.patientName || c.patientPhone); }
+    document.getElementById("cgAid").style.display = urgent ? "block" : "none";
+    document.getElementById("cgLate").classList.remove("show");
+    clearInterval(cgTick);
+    const tick = () => {
+      const s2 = Math.round((Date.now() - cgAlertAt) / 1000);
+      document.getElementById("cgElapsed").textContent = (tr() ? "Uyarı geleli " : "Alert received ") + fmtClock(s2) + (tr() ? "" : " ago");
+      if (urgent && s2 >= 300) { document.getElementById("cgLate").classList.add("show"); document.getElementById("cgCall").style.display = "block"; }
+    };
+    tick(); cgTick = setInterval(tick, 1000);
     const sec = document.getElementById("cgAlert");
     sec.classList.toggle("warn", kind === "possible" || kind === "aura");
     sec.classList.toggle("ok", kind === "ok" || kind === "test");
@@ -1384,21 +1476,32 @@
   function unlockAudio() {
     try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
   }
-  function beep(f, d) {
+  // a soft but clear tone: wave type, start time from now, length, volume
+  function tone(f, at, d, vol = 0.5, type = "sine") {
     if (!audioCtx) return;
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.frequency.value = f; o.type = "sine"; o.connect(g); g.connect(audioCtx.destination);
-    const t = audioCtx.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.02);
+    o.type = type; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+    const t = audioCtx.currentTime + at;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.05);
   }
+  const SOUND_PATTERNS = {
+    // rising three-note chime
+    Chime: () => { [1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.18, 0.6, 0.45, "triangle")); return 1.1; },
+    // two bell strokes with a metallic overtone
+    Bell: () => { [[880, 0], [660, 0.55]].forEach(([f, at]) => { tone(f, at, 1.2, 0.5); tone(f * 2.76, at, 0.5, 0.12); }); return 1.8; },
+    // three short warm pulses
+    Pulse: () => { [0, 0.22, 0.44].forEach(at => tone(523, at, 0.16, 0.5)); return 0.8; }
+  };
+  function playSound() { const c = cgProfile() || {}; return (SOUND_PATTERNS[c.sound] || SOUND_PATTERNS.Chime)(); }
   function ring(kind) {
     clearInterval(ringTimer);
-    if (kind === "ok") { beep(660, 0.25); return; }
-    if (kind === "test" || kind === "aura") { beep(880, 0.35); setTimeout(() => beep(880, 0.35), 500); return; }
-    const pattern = () => { beep(988, 0.35); setTimeout(() => beep(740, 0.35), 450); };
-    pattern(); ringTimer = setInterval(pattern, kind === "emergency" ? 1200 : 2500);
+    if (kind === "ok") { tone(784, 0, 0.5, 0.35, "triangle"); tone(1047, 0.15, 0.6, 0.35, "triangle"); return; }
+    playSound();
+    if (kind === "test" || kind === "aura") return;
+    ringTimer = setInterval(playSound, kind === "emergency" ? 2000 : 3500);     // keeps ringing until answered
   }
-  function cgTestSound() { unlockAudio(); ring("aura"); }
+  function cgTestSound() { unlockAudio(); clearInterval(ringTimer); playSound(); }
   async function cgComing() {
     clearInterval(ringTimer);
     const c = cgProfile(), name = c.myName || T("Someone");
@@ -1408,7 +1511,7 @@
       btn.textContent = T("They know you are coming");
     } catch (e) { btn.textContent = T("Could not send. Check the internet connection."); }
   }
-  function cgDismiss() { clearInterval(ringTimer); document.getElementById("cgComing").textContent = T("I'm coming"); cgHomeOpen(); }
+  function cgDismiss() { clearInterval(ringTimer); clearInterval(cgTick); document.getElementById("cgComing").textContent = T("I'm coming"); cgHomeOpen(); }
 
   // ---------- small logo next to the brand name on every screen ----------
   const MARK = document.querySelector("#splash .mark").outerHTML.replace('class="mark"', 'class="mini"')
@@ -1423,7 +1526,8 @@
   if (params.get("pair")) {
     // opened from a pairing link or QR code: this phone becomes a family phone
     const prev = cgProfile() || {};
-    store("caregiver", { ...prev, topic: params.get("pair"), patientName: params.get("name") || prev.patientName || "" });
+    store("caregiver", { ...prev, topic: params.get("pair"), patientName: params.get("name") || prev.patientName || "",
+                         patientPhone: params.get("phone") || prev.patientPhone || "" });
     history.replaceState(null, "", location.pathname);
     cgOpenSetup(params.get("name"));
   } else if (profile().role === "caregiver" && cgProfile()) cgHomeOpen();
