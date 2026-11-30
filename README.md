@@ -71,7 +71,46 @@ threshold was tuned on this patient.*
 - Metrics: sensitivity per seizure (%), false alarms per 24 h, detection latency (s),
   reported per seizure type and asleep vs awake, with patient-level bootstrap 95 % CIs.
 - Baselines: motion threshold only, heart rate only, motion + heart rate.
-- TODO: results tables.
+- The final test script (`src/final_test.py`) was committed before it was run; it records the
+  SHA-256 of `app/model.json` and the git commit in `results/final_test.json`.
+
+## Evaluation: locked test set, run once
+
+Phone motion model (`app/model.json`, the exact model the app runs), app default threshold
+(chosen on training patients for at most 2 false alarms per 24 h). 30 test patients with motion
+data, 2,909 hours. 95 % confidence intervals: bootstrap over patients.
+
+| Seizures | Detected | Sensitivity [95% CI] | Median latency |
+|---|---|---|---|
+| **Tonic-clonic (focal to bilateral)** | **10 / 11** (9 patients) | **91 % [67-100]** | **56 s** |
+| Other motor | 12 / 87 | 14 % [6-29] | 34 s |
+| Non-motor or unknown | 5 / 74 | 7 % [0-13] | 61 s |
+| All seizures | 27 / 172 | 16 % [10-23] | 51 s |
+| During sleep | 14 / 53 | 26 % [15-50] | 51 s |
+
+**False alarms: 2.15 per 24 h [1.45-3.05]** (261 in 2,909 h; the training-set target was 2).
+
+Other operating points (same test, same model): at most 1 false alarm/24 h on train gave
+9/11 tonic-clonic (82 %) with 1.17 false alarms/24 h; at most 4 gave 10/11 (91 %) with 3.80.
+The single-feature baseline (movement power rule) detected 0/11 tonic-clonic seizures.
+Full tables: `results/final_test.md`; every seizure: `results/final_test_per_seizure.csv`.
+
+![Alarm latency, final test](results/final_test_latency.png)
+
+**How to read this.**
+- The app is built for convulsive (tonic-clonic) seizures, and that is where it works: 10 of 11.
+  With only 11 such seizures the interval is wide (67-100 %); a larger test is needed.
+- Latency is measured from the clinicians' seizure onset. Focal-to-bilateral seizures start
+  without movement, so part of the ~56 s passes before there is anything to detect. One seizure
+  lasting 8 minutes was caught only after 425 s. The missed one lasted 45 s.
+- Seizures without strong movement are mostly not detected. That is expected for a movement
+  sensor; we do not claim to detect them.
+- 4 seizures in the test patients could not be evaluated because their recordings have no motion file.
+- Two of the 11 tonic-clonic seizures come from sub-024; one of these nights was seen before the
+  test by mistake (see "Deviations" below). Without that night the result is 9 / 10.
+- **These numbers are for a sensor on the chest (SeizeIT2), in hospital.** A phone lying on a
+  mattress has not been tested.
+
 
 ## Deviations from the evaluation protocol
 
