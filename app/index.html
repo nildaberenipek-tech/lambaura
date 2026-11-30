@@ -1372,6 +1372,7 @@
     const map = document.getElementById("cgMap");
     map.style.display = click ? "block" : "none"; if (click) map.href = click;
     document.getElementById("cgComing").style.display = kind === "ok" || kind === "test" ? "none" : "block";
+    document.getElementById("cgComing").textContent = T("I'm coming");     // a new alert needs a new answer
     document.getElementById("cgCall").style.display = kind === "emergency" ? "block" : "none";
     show("cgAlert");
     ring(kind);
