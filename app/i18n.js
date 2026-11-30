@@ -305,6 +305,7 @@
     "Show pairing code": "Eşleştirme kodunu göster",
     "Scan with the other phone's camera, or send the link:": "Diğer telefonun kamerasıyla tara ya da linki gönder:",
     "Send the link": "Linki gönder",
+    "Or type this family code on the other phone:": "Ya da bu aile kodunu diğer telefona yaz:",
     "Could not draw the code. Use Send the link.": "Kod çizilemedi. \"Linki gönder\"i kullan.",
     "Open this to get an alarm on your phone if I need help:": "Yardıma ihtiyacım olursa telefonunda alarm çalması için bunu aç:",
     "Please scan the pairing code or type the family code.": "Lütfen eşleştirme kodunu tara ya da aile kodunu yaz.",

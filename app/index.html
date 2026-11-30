@@ -307,6 +307,8 @@
     <button class="btn btn-soft" type="button" onclick="showPairing()">Show pairing code</button>
     <div id="pairBox" style="display:none">
       <div class="qr" id="pairQr"></div>
+      <p class="hint">Or type this family code on the other phone:</p>
+      <div class="message" id="pairCode" style="font-size:20px;font-weight:700;text-align:center;margin:8px 0;user-select:all"></div>
       <p class="hint">Scan with the other phone's camera, or send the link:</p>
       <button class="btn btn-soft" type="button" onclick="sharePairing()">Send the link</button>
     </div>
@@ -1282,6 +1284,7 @@
     box.innerHTML = "";
     if (window.qrcode) { const q = qrcode(0, "M"); q.addData(pairLink()); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2 }); }
     else box.textContent = T("Could not draw the code. Use Send the link.");
+    document.getElementById("pairCode").textContent = ntfyTopic;
     document.getElementById("pairBox").style.display = "block";
   }
   async function sharePairing() {
