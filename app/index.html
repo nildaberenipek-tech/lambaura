@@ -495,7 +495,9 @@
     <p class="note">Movement</p>
     <p class="note" id="modelNote"></p>
     <p class="note" id="wakeNote" style="margin-top:20px">Keep the phone charging and the volume up. The screen stays on but dark.</p>
-    <label class="chip" style="margin-top:28px;display:inline-block"><input type="checkbox" id="demoSens"><span>Demo mode</span></label>
+    <label class="chip" style="margin-top:28px;display:inline-block"><input type="checkbox" id="nightTest" onchange="renderNightTest()"><span>Test night</span></label>
+    <p class="note" id="nightTestNote">For a home test: alarms are only counted, nobody is woken up or messaged.</p>
+    <label class="chip" style="margin-top:16px;display:inline-block"><input type="checkbox" id="demoSens" onchange="if (this.checked) { document.getElementById('nightTest').checked = false; renderNightTest(); }"><span>Demo mode</span></label>
     <p class="note">For showing the app: it alarms at a 50% score, so shaking the phone can set it off. Not for real use.</p>
     <button class="btn btn-soft" style="margin-top:12px" onclick="startCountdown('demo')">Simulate a seizure</button>
     <button class="btn btn-soft" onclick="stopSleep()">I'm awake, stop</button>
@@ -679,8 +681,26 @@
           : (tr() ? `Nöbet skoru %${(w.p * 100).toFixed(0)}, alarm eşiği %${(detector.threshold * 100).toFixed(0)}`
                   : `Seizure score ${(w.p * 100).toFixed(0)}%, alarm at ${(detector.threshold * 100).toFixed(0)}%`);
       },
-      onAlarm: () => { if (watching && !countingDown) startCountdown("detected"); }
+      onAlarm: w => {
+        if (!watching) return;
+        if (document.getElementById("nightTest").checked) {
+          // home test: count the alarm silently, with time and score, and never wake anyone
+          addLog({ kind: "nighttest", text: "Test night: alarm", score: Math.round(w.p * 100) / 100 });
+          nightAlarms++; renderNightTest();
+          return;
+        }
+        if (!countingDown) startCountdown("detected");
+      }
     });
+  }
+
+  let nightAlarms = 0;
+  function renderNightTest() {
+    const on = document.getElementById("nightTest").checked;
+    if (on) document.getElementById("demoSens").checked = false;
+    document.getElementById("nightTestNote").textContent = on
+      ? (tr() ? `Test gecesi açık. Bu gece sayılan alarm: ${nightAlarms}` : `Test night is on. Alarms counted tonight: ${nightAlarms}`)
+      : T("For a home test: alarms are only counted, nobody is woken up or messaged.");
   }
 
   // ---------- navigation and storage ----------
@@ -929,6 +949,7 @@
     }
     listenFamily();
     if (!watching) {
+      nightAlarms = 0;
       detector = makeDetector();
       sleepStartedAt = Date.now();
       window.addEventListener("devicemotion", onMotion);
@@ -951,7 +972,9 @@
   function stopSleep() {
     if (watching) notify(tr() ? "Uyku modu kapalı" : "Sleep mode off",
       tr() ? `${whoName()} uyku modunu kapattı (${timeNow()}).` : `${whoName()} stopped sleep mode at ${timeNow()}.`, 2, undefined, "status-off");
-    if (watching && sleepStartedAt) addLog({ kind: "sleep", text: "Sleep mode", duration_s: Math.round((Date.now() - sleepStartedAt) / 1000) });
+    if (watching && sleepStartedAt) addLog({ kind: "sleep", text: document.getElementById("nightTest").checked ? "Test night" : "Sleep mode",
+                                             duration_s: Math.round((Date.now() - sleepStartedAt) / 1000),
+                                             outcome: document.getElementById("nightTest").checked ? `${nightAlarms} alarm` + (!tr() && nightAlarms !== 1 ? "s" : "") : undefined });
     watching = false;
     if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
     window.removeEventListener("devicemotion", onMotion);

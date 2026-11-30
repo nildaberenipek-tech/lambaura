@@ -349,6 +349,10 @@
     "Location is blocked, so the phone did not ask. To allow it on iPhone: Settings, Privacy & Security, Location Services: turn it on, then Safari Websites: While Using the App. Then Settings, Apps, Safari, Location: Ask. Come back and choose again. Until then your saved home address is sent instead.":
       "Konum engelli olduğu için telefon izin sormadı. iPhone'da açmak için: Ayarlar, Gizlilik ve Güvenlik, Konum Servisleri: aç, sonra Safari Web Siteleri: Uygulamayı Kullanırken. Sonra Ayarlar, Uygulamalar, Safari, Konum: Sor. Buraya dönüp seçimi tekrar yap. O zamana kadar kayıtlı ev adresin gönderilir.",
 
+    "Test night": "Test gecesi",
+    "For a home test: alarms are only counted, nobody is woken up or messaged.": "Ev testi için: alarmlar sadece sayılır, kimse uyandırılmaz, kimseye mesaj gitmez.",
+    "Test night: alarm": "Test gecesi: alarm",
+
     "Dr. ...": "Dr. ..."
   };
 
