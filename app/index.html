@@ -905,7 +905,7 @@
 
   // ---------- sound on iPhone ----------
   // iPhone only lets a web page make sound if the sound was first started by a tap, and only taps that end
-  // (touchend, click) count; a finger going down (pointerdown) does not. So every finished tap quietly
+  // (touchend) count; a finger going down (pointerdown) does not. So every finished tap quietly
   // "unlocks" sound. All alarm sounds are made here as small WAV files and played through one <audio>
   // element. An <audio> element is media, so the silent switch does not mute it, and once a tap has started
   // it, it can play again later without a tap (for example when an alert arrives at night). Between sounds
@@ -1061,7 +1061,9 @@
     const b = document.getElementById("soundBanner");
     if (b) b.classList.toggle("show", !soundReady());
   }
-  ["touchend", "click", "keydown"].forEach(t => document.addEventListener(t, unlockSound, { passive: true, capture: true }));
+  // Not on "click": doing this work inside the same click as an SMS button makes iPhone ask
+  // "Open in Messages?" instead of opening the message app at once.
+  ["touchend", "mousedown", "keydown"].forEach(t => document.addEventListener(t, unlockSound, { passive: true }));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     if (audioCtx) audioCtx.resume().then(renderSoundBanner, renderSoundBanner);
