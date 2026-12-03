@@ -1071,14 +1071,18 @@
     const b = document.getElementById("soundBanner");
     if (b) b.classList.toggle("show", !soundReady());
   }
-  // iPhone only accepts the first spoken sentence inside a "click", so taps are handled on click as well, except
-  // taps on message and call buttons: doing this work inside their click makes iPhone ask "Open in Messages?"
-  // instead of opening the message app at once.
-  ["touchend", "mousedown", "keydown"].forEach(t => document.addEventListener(t, unlockSound, { passive: true }));
-  document.addEventListener("click", e => {
-    if (e.target.closest && e.target.closest('[data-msg], a[href^="tel:"], a[href^="sms:"]')) return;
+  // iPhone only accepts the first spoken sentence inside a "click", so taps are handled on click as well.
+  // Taps on message and call links are left completely alone, and the silent sound is paused for them:
+  // any sound work during that tap makes iPhone ask "Open this page in Messages?" instead of opening it.
+  // When the person comes back to Lambaura, the visibilitychange handler below starts the sound again.
+  const isAppLink = e => e.target.closest && e.target.closest('[data-msg], a[href^="tel:"], a[href^="sms:"]');
+  ["touchend", "mousedown", "keydown", "click"].forEach(t => document.addEventListener(t, e => {
+    if (isAppLink(e)) return;
     unlockSound(e);
-  }, { passive: true });
+  }, { passive: true }));
+  ["touchstart", "mousedown"].forEach(t => document.addEventListener(t, e => {
+    if (isAppLink(e) && mediaEl && !mediaClip) { mediaEl.pause(); mediaOk = false; }
+  }, { passive: true, capture: true }));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     if (audioCtx) audioCtx.resume().then(renderSoundBanner, renderSoundBanner);
