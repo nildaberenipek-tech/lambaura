@@ -225,7 +225,8 @@ and white noise (in milli-g per axis) is added. Same features, model, threshold 
 - A weaker signal alone hardly matters: the features are relative to the person's own last hour, so a
   smaller scale cancels out. What breaks detection is **the movement sinking into the sensor's noise**.
   So the question for the phone is not "how much weaker", but "how far above its own noise floor".
-- The model was trained on these patients, so the first row is optimistic; the trend is the result.
+- The model was trained on these patients, so the numbers may be optimistic (although 35/41 is close to
+  the 36/41 of cross-validation); the trend is the result.
   A mattress also changes the shape of the movement, which this cannot simulate.
 - This is why the next step is a measured one: the app's Test night mode now records the score and the
   raw movement of every 5 s window, so a phone on the chest and a phone on the bed can be compared
