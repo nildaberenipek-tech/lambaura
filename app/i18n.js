@@ -356,6 +356,10 @@
     "Tap here to turn on the alarm sound.": "Alarm sesini açmak için buraya dokun.",
 
     "Test sound and voice": "Sesi ve konuşmayı dene",
+    "Voice": "Konuşma sesi",
+    "Best available": "En iyisi (otomatik)",
+    "On iPhone you can download nicer voices: Settings → Accessibility → Spoken Content → Voices. Then choose one here.":
+      "iPhone'da daha doğal sesler indirebilirsin: Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler. Sonra buradan seç.",
     "This browser cannot speak.": "Bu tarayıcı konuşamıyor.",
     "Speaking now...": "Şimdi konuşuyor...",
     "Speaking failed:": "Konuşma başarısız:",

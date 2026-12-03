@@ -452,6 +452,9 @@
   <div class="card">
     <button class="btn btn-soft" type="button" onclick="testVoice()">Test sound and voice</button>
     <p class="hint" id="voiceStatus"></p>
+    <label for="voicePick">Voice</label>
+    <select id="voicePick" onchange="pickVoice(this.value)"></select>
+    <p class="hint">On iPhone you can download nicer voices: Settings &rarr; Accessibility &rarr; Spoken Content &rarr; Voices. Then choose one here.</p>
     <label class="switch"><input type="checkbox" id="calm" onchange="applyCalm(this.checked)"><span>Calm display</span></label>
     <p class="hint">Dims the app and turns off all animation. Lambaura never flashes.</p>
   </div>
@@ -731,7 +734,7 @@
   function changeLang(l) {
     i18n.setLang(l);
     const p = profile(); p.lang = l; store("profile", p);
-    i18n.translateDOM(document.body);
+    i18n.translateDOM(document.body); renderVoices();
   }
   function applyCalm(on) { document.body.classList.toggle("calm", !!on); }
   function openSettings() {
@@ -749,6 +752,7 @@
     set("codeWord", p.codeWord || "");
     document.getElementById("ntfyOn").checked = !!p.ntfyOn;
     document.getElementById("calm").checked = !!p.calm;
+    renderVoices();
     ntfyTopic = p.ntfyTopic || newTopic();
     renderNtfy();
     document.querySelectorAll(".cw").forEach(e => e.textContent = p.codeWord || T("your code word"));
@@ -998,12 +1002,31 @@
     } catch (err) {}
     setTimeout(renderSoundBanner, 300);
   }
-  if ("speechSynthesis" in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.("voiceschanged", () => speechSynthesis.getVoices()); }
-  function voiceFor(lang) {
+  if ("speechSynthesis" in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.("voiceschanged", () => { speechSynthesis.getVoices(); renderVoices(); }); }
+  // iPhone also offers novelty voices (Bad News, Zarvox, Bubbles...) that sound frightening in an emergency.
+  // Leave them out, and put natural voices first: downloaded "Enhanced"/"Premium" ones, then well-known ones.
+  const ODD_VOICES = /albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|princess|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley/i;
+  const GOOD_VOICES = /samantha|ava|allison|susan|zoe|nicky|karen|daniel|kate|serena|moira|tessa|yelda|google/i;
+  function voicesFor(lang) {
     const vs = ("speechSynthesis" in window) ? speechSynthesis.getVoices() : [], l = lang.toLowerCase();
     const norm = v => (v.lang || "").replace("_", "-").toLowerCase();
-    return vs.find(v => norm(v) === l && v.localService) || vs.find(v => norm(v) === l) || vs.find(v => norm(v).startsWith(l.slice(0, 2))) || null;
+    const score = v => (/enhanced|premium|natural/i.test(v.name) ? 4 : 0) + (GOOD_VOICES.test(v.name) ? 2 : 0) + (norm(v) === l ? 1 : 0);
+    return vs.filter(v => norm(v).startsWith(l.slice(0, 2)) && !ODD_VOICES.test(v.name)).sort((x, y) => score(y) - score(x));
   }
+  function voiceFor(lang) {
+    const list = voicesFor(lang), want = profile().voice;
+    return list.find(v => v.voiceURI === want) || list[0] || null;
+  }
+  function renderVoices() {
+    const sel = document.getElementById("voicePick");
+    if (!sel) return;
+    const list = voicesFor(tr() ? "tr-TR" : "en-US"), want = profile().voice;
+    sel.innerHTML = "";
+    sel.add(new Option(T("Best available"), ""));
+    list.forEach(v => sel.add(new Option(v.name.replace(/\s*\(.*\)$/, "") + (/enhanced|premium/i.test(v.name) ? " +" : ""), v.voiceURI)));
+    sel.value = list.some(v => v.voiceURI === want) ? want : "";
+  }
+  function pickVoice(uri) { const p = profile(); p.voice = uri; store("profile", p); testVoice(); }
   function utter(text) {
     const u = new SpeechSynthesisUtterance(text), lang = tr() ? "tr-TR" : "en-US", v = voiceFor(lang);
     u.lang = lang; if (v) u.voice = v; u.volume = 1;
