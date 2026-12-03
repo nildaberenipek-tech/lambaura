@@ -885,20 +885,23 @@
     const c = profile().contacts;
     return c && c.length ? c : [{ name: tr() ? "demo kişi" : "demo contact", phone: "+10000000000" }];
   }
-  function openMessage(kind, text, phone = "") {
+  function messageUrl(kind, text, phone = "") {
     const digits = phone.replace(/[^0-9+]/g, "");
-    location.href = kind === "sms" ? "sms:" + digits + "?&body=" + encodeURIComponent(text)
-                                   : "https://wa.me/" + digits.replace("+", "") + "?text=" + encodeURIComponent(text);
+    return kind === "sms" ? "sms:" + digits + "?&body=" + encodeURIComponent(text)
+                          : "https://wa.me/" + digits.replace("+", "") + "?text=" + encodeURIComponent(text);
   }
+  // Opening the message app from code (not from a tapped link) makes iPhone ask "Open in Messages?" first.
+  function openMessage(kind, text, phone = "") { location.href = messageUrl(kind, text, phone); }
   function contactButtons(boxId, text, cls) {
     const ch = profile().channel || "sms", box = document.getElementById(boxId);
     box.innerHTML = "";
     contactsOrDemo().forEach(c => [[ch, cls], [ch === "sms" ? "wa" : "sms", "btn-soft"]].forEach(([kind, k]) => {
-      const b = document.createElement("button");
+      // a real link, not a button with code: iPhone opens a tapped sms: link at once, without asking
+      const b = document.createElement("a");
       b.className = "btn " + k;
       b.textContent = (kind === "sms" ? "SMS " : "WhatsApp ") + (c.name || c.phone);
       b.dataset.msg = "1";                        // the sound unlock leaves these taps alone, see below
-      b.onclick = () => openMessage(kind, text, c.phone);
+      b.href = messageUrl(kind, text, c.phone);
       box.appendChild(b);
     }));
   }
@@ -1265,10 +1268,12 @@
       note.textContent = "";
       notify(test ? T("Lambaura test") : (tr() ? "Lambaura: ACİL, cevap yok" : "Lambaura: EMERGENCY, no answer"),
              alertMessage, test ? 3 : 5, loc ? where : undefined, test ? "test" : "emergency", loc).then(r => {
-        note.textContent = T(r === "sent" ? "Your people were alerted automatically." : "Opening your message app...");
+        note.textContent = T(r === "sent" ? "Your people were alerted automatically."
+                             : test ? "Tap a button below to send the message." : "Opening your message app...");
         // If ntfy already reached people, stay on this page: opening the message app would send Lambaura to the
         // background and stop the spoken instructions. Otherwise open the message app right away.
-        if (r === "sent" && !test) return;
+        // In practice, never open it on its own: iPhone would ask "Open in Messages?" every time.
+        if (r === "sent" || test) return;
         const first = contactsOrDemo()[0];
         setTimeout(() => openMessage(p.channel || "sms", alertMessage, first.phone), 300);
       });
