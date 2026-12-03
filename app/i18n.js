@@ -353,8 +353,7 @@
     "For a home test: alarms are only counted, nobody is woken up or messaged.": "Ev testi için: alarmlar sadece sayılır, kimse uyandırılmaz, kimseye mesaj gitmez.",
     "Test night: alarm": "Test gecesi: alarm",
 
-    "Sound is off.": "Ses kapalı.",
-    "Tap here so this phone can ring.": "Bu telefonun çalabilmesi için buraya dokun.",
+    "Tap here to turn on the alarm sound.": "Alarm sesini açmak için buraya dokun.",
 
     "Test sound and voice": "Sesi ve konuşmayı dene",
     "This browser cannot speak.": "Bu tarayıcı konuşamıyor.",
