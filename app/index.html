@@ -897,6 +897,7 @@
       const b = document.createElement("button");
       b.className = "btn " + k;
       b.textContent = (kind === "sms" ? "SMS " : "WhatsApp ") + (c.name || c.phone);
+      b.dataset.msg = "1";                        // the sound unlock leaves these taps alone, see below
       b.onclick = () => openMessage(kind, text, c.phone);
       box.appendChild(b);
     }));
@@ -995,9 +996,11 @@
     } catch (err) {}
     // speech is unlocked by speaking once inside a finished tap; a finger going down is not enough
     try {
-      if (!speechUnlocked && "speechSynthesis" in window && (!e || e.type !== "pointerdown")) {
+      if (!speechUnlocked && "speechSynthesis" in window && (!e || (e.type !== "pointerdown" && e.type !== "test"))) {
         speechSynthesis.getVoices();
-        const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); speechUnlocked = true;
+        const u = new SpeechSynthesisUtterance(" "); u.volume = 0;
+        u.onstart = u.onend = () => { speechUnlocked = true; };
+        speechSynthesis.speak(u);
       }
     } catch (err) {}
     setTimeout(renderSoundBanner, 300);
@@ -1039,31 +1042,38 @@
     if (speechSynthesis.paused) speechSynthesis.resume();
   }
   function testVoice() {
-    unlockSound();
+    unlockSound({ type: "test" });                 // the real sentence below unlocks speech itself
     const st = document.getElementById("voiceStatus"), info = [];
     const status = msg => { st.textContent = T(msg) + " (" + info.join(", ") + ")"; };
     st.textContent = T("Playing...");
     playClip("Ok");
-    setTimeout(() => {
+    {
       info.push("media " + (mediaOk ? "on" : "off"), "audio " + (audioCtx ? audioCtx.state : "none"));
       if (!("speechSynthesis" in window)) { status("This browser cannot speak."); return; }
       const u = utter(tr() ? "Bu bir ses denemesidir. Beni duyabiliyorsan konuşma çalışıyor." : "This is a sound test. If you can hear me, speaking works.");
       info.push("voice " + (u.voice ? u.voice.lang : "default"));
-      u.onstart = () => status("Speaking now...");
+      u.onstart = () => { speechUnlocked = true; status("Speaking now..."); };
       u.onerror = e => { st.textContent = T("Speaking failed:") + " " + (e.error || "?") + " (" + info.join(", ") + ")"; };
       u.onend = () => status("Done. Did you hear the tone and the voice?");
-      speakNow(u);
+      // spoken right away, inside the tap: iPhone refuses a first sentence that starts later
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      speechSynthesis.speak(u);
       status("Playing...");
-    }, 900);
+    }
   }
   function soundReady() { return mediaOk || (!!audioCtx && audioCtx.state === "running"); }
   function renderSoundBanner() {
     const b = document.getElementById("soundBanner");
     if (b) b.classList.toggle("show", !soundReady());
   }
-  // Not on "click": doing this work inside the same click as an SMS button makes iPhone ask
-  // "Open in Messages?" instead of opening the message app at once.
+  // iPhone only accepts the first spoken sentence inside a "click", so taps are handled on click as well, except
+  // taps on message and call buttons: doing this work inside their click makes iPhone ask "Open in Messages?"
+  // instead of opening the message app at once.
   ["touchend", "mousedown", "keydown"].forEach(t => document.addEventListener(t, unlockSound, { passive: true }));
+  document.addEventListener("click", e => {
+    if (e.target.closest && e.target.closest('[data-msg], a[href^="tel:"], a[href^="sms:"]')) return;
+    unlockSound(e);
+  }, { passive: true });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
     if (audioCtx) audioCtx.resume().then(renderSoundBanner, renderSoundBanner);
