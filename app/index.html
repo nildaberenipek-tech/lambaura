@@ -450,6 +450,8 @@
 
   <h2>Display</h2>
   <div class="card">
+    <button class="btn btn-soft" type="button" onclick="testVoice()">Test sound and voice</button>
+    <p class="hint" id="voiceStatus"></p>
     <label class="switch"><input type="checkbox" id="calm" onchange="applyCalm(this.checked)"><span>Calm display</span></label>
     <p class="hint">Dims the app and turns off all animation. Lambaura never flashes.</p>
   </div>
@@ -930,6 +932,19 @@
       }
     } catch (e) {}
     setTimeout(renderSoundBanner, 300);
+  }
+  function testVoice() {
+    unlockSound();
+    const st = document.getElementById("voiceStatus"), info = [];
+    try { tone(784, 0.05, 0.4, 0.5, "triangle"); tone(1047, 0.25, 0.5, 0.5, "triangle"); info.push("audio " + (audioCtx ? audioCtx.state : "none")); } catch (e) { info.push("audio error"); }
+    if (!("speechSynthesis" in window)) { st.textContent = T("This browser cannot speak.") + " (" + info.join(", ") + ")"; return; }
+    const u = new SpeechSynthesisUtterance(tr() ? "Bu bir ses denemesidir. Beni duyabiliyorsan konuşma çalışıyor." : "This is a sound test. If you can hear me, speaking works.");
+    u.lang = tr() ? "tr-TR" : "en-US"; u.volume = 1;
+    u.onstart = () => { st.textContent = T("Speaking now...") + " (" + info.join(", ") + ")"; };
+    u.onerror = e => { st.textContent = T("Speaking failed:") + " " + (e.error || "?") + " (" + info.join(", ") + ")"; };
+    u.onend = () => { st.textContent = T("Done. Did you hear the tone and the voice?") + " (" + info.join(", ") + ")"; };
+    setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 900);
+    st.textContent = T("Playing...");
   }
   function soundReady() { return !!audioCtx && audioCtx.state === "running"; }
   function renderSoundBanner() {

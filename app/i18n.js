@@ -356,6 +356,13 @@
     "Sound is off.": "Ses kapalı.",
     "Tap here so this phone can ring.": "Bu telefonun çalabilmesi için buraya dokun.",
 
+    "Test sound and voice": "Sesi ve konuşmayı dene",
+    "This browser cannot speak.": "Bu tarayıcı konuşamıyor.",
+    "Speaking now...": "Şimdi konuşuyor...",
+    "Speaking failed:": "Konuşma başarısız:",
+    "Done. Did you hear the tone and the voice?": "Bitti. Zili ve sesi duydun mu?",
+    "Playing...": "Çalıyor...",
+
     "Dr. ...": "Dr. ..."
   };
 
