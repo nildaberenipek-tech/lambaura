@@ -900,58 +900,150 @@
   function whoName() { return profile().myName || (tr() ? "Bu kişi" : "This person"); }
 
   // ---------- sound on iPhone ----------
-  // iPhone only lets a web page make sound if the sound was first started by a tap. So every tap on the page
-  // quietly "unlocks" sound: a silent Web Audio buffer, a silent looping <audio> element (this also puts the
-  // page in the media category, so the silent switch does not mute it), and an empty spoken sentence.
-  let audioCtx = null, speechUnlocked = false, silentEl = null;
-  function silentWavUrl() {
-    const n = 8000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  // iPhone only lets a web page make sound if the sound was first started by a tap, and only taps that end
+  // (touchend, click) count; a finger going down (pointerdown) does not. So every finished tap quietly
+  // "unlocks" sound. All alarm sounds are made here as small WAV files and played through one <audio>
+  // element. An <audio> element is media, so the silent switch does not mute it, and once a tap has started
+  // it, it can play again later without a tap (for example when an alert arrives at night). Between sounds
+  // it plays silence on a loop so iPhone keeps it ready. Web Audio is kept only as a fallback.
+  let audioCtx = null, speechUnlocked = false, mediaEl = null, mediaOk = false, mediaClip = "";
+  const SR = 22050, clipCache = {};
+  function wavUrl(x) {
+    const n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
     const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
     w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
-    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true);
     v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
     return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
   }
-  function unlockSound() {
-    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  // notes are [frequency, start, length, volume, wave]; the same envelope as tone() below
+  function renderNotes(notes, total) {
+    const x = new Float32Array(Math.round(total * SR));
+    for (const [f, at, d, vol, type] of notes) {
+      const s0 = Math.round(at * SR), n = Math.round((d + 0.05) * SR);
+      for (let i = 0; i < n && s0 + i < x.length; i++) {
+        const t = i / SR, ph = (f * t) % 1;
+        const wave = type === "triangle" ? 1 - 4 * Math.abs(ph - 0.5) : Math.sin(2 * Math.PI * ph);
+        const env = t < 0.015 ? Math.pow(vol / 1e-4, t / 0.015) * 1e-4
+                  : t < d ? vol * Math.pow(1e-4 / vol, (t - 0.015) / (d - 0.015)) : 0;
+        x[s0 + i] += wave * env;
+      }
+    }
+    let peak = 0; for (const s of x) peak = Math.max(peak, Math.abs(s));
+    if (peak > 0.9) for (let i = 0; i < x.length; i++) x[i] *= 0.9 / peak;
+    return x;
+  }
+  const SOUND_NOTES = {
+    // rising three-note chime
+    Chime: [[1047, 0, 0.6, 0.45, "triangle"], [1319, 0.18, 0.6, 0.45, "triangle"], [1568, 0.36, 0.6, 0.45, "triangle"]],
+    // two bell strokes with a metallic overtone
+    Bell: [[880, 0, 1.2, 0.5, "sine"], [880 * 2.76, 0, 0.5, 0.12, "sine"], [660, 0.55, 1.2, 0.5, "sine"], [660 * 2.76, 0.55, 0.5, 0.12, "sine"]],
+    // three short warm pulses
+    Pulse: [[523, 0, 0.16, 0.5, "sine"], [523, 0.22, 0.16, 0.5, "sine"], [523, 0.44, 0.16, 0.5, "sine"]],
+    // two soft rising notes: "all OK", and the sound test
+    Ok: [[784, 0, 0.5, 0.35, "triangle"], [1047, 0.15, 0.6, 0.35, "triangle"]]
+  };
+  // a sound padded with silence to "period" seconds, so that looping it repeats the sound every period
+  function clipUrl(name, period) {
+    const key = name + "|" + (period || 0);
+    if (!clipCache[key]) {
+      const notes = SOUND_NOTES[name] || [];
+      const len = Math.max(0.2, ...notes.map(([, at, d]) => at + d + 0.06));
+      clipCache[key] = wavUrl(renderNotes(notes, Math.max(len, period || 0)));
+    }
+    return clipCache[key];
+  }
+  function silentUrl() { return clipCache.silent || (clipCache.silent = wavUrl(new Float32Array(SR))); }
+  function idleMedia() {
+    if (!mediaEl) return;
+    mediaClip = ""; mediaEl.loop = true;
+    if (mediaEl.src !== silentUrl()) mediaEl.src = silentUrl();
+    mediaEl.play().catch(() => {});
+  }
+  // plays a sound through the <audio> element; falls back to Web Audio if iPhone refuses
+  function playClip(name, period) {
+    const url = clipUrl(name, period);
+    if (mediaEl) {
+      mediaClip = name; mediaEl.loop = !!period; mediaEl.src = url; mediaEl.currentTime = 0;
+      mediaEl.play().then(() => { mediaOk = true; renderSoundBanner(); }, () => { mediaOk = false; renderSoundBanner(); toneNotes(name); });
+    } else toneNotes(name);
+  }
+  function stopClip() { if (mediaClip) idleMedia(); }
+  function unlockSound(e) {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (err) {}
+    try {
+      if (!mediaEl) {
+        mediaEl = document.createElement("audio");
+        mediaEl.setAttribute("playsinline", ""); mediaEl.preload = "auto";
+        mediaEl.addEventListener("ended", idleMedia);
+        document.body.appendChild(mediaEl);
+        mediaEl.src = silentUrl(); mediaEl.loop = true;
+      }
+      if (mediaEl.paused) mediaEl.play().then(() => { mediaOk = true; renderSoundBanner(); }, () => {});
+      else mediaOk = true;
+    } catch (err) {}
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      audioCtx.resume();
+      if (audioCtx.state !== "running") audioCtx.resume().then(renderSoundBanner, () => {});
       const b = audioCtx.createBuffer(1, 1, 22050), src = audioCtx.createBufferSource();
       src.buffer = b; src.connect(audioCtx.destination); src.start(0);
-    } catch (e) {}
+    } catch (err) {}
+    // speech is unlocked by speaking once inside a finished tap; a finger going down is not enough
     try {
-      if (!silentEl) { silentEl = new Audio(silentWavUrl()); silentEl.loop = true; silentEl.setAttribute("playsinline", ""); }
-      if (silentEl.paused) silentEl.play().catch(() => {});
-    } catch (e) {}
-    try {
-      if (!speechUnlocked && "speechSynthesis" in window) {
+      if (!speechUnlocked && "speechSynthesis" in window && (!e || e.type !== "pointerdown")) {
+        speechSynthesis.getVoices();
         const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); speechUnlocked = true;
       }
-    } catch (e) {}
+    } catch (err) {}
     setTimeout(renderSoundBanner, 300);
+  }
+  if ("speechSynthesis" in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener?.("voiceschanged", () => speechSynthesis.getVoices()); }
+  function voiceFor(lang) {
+    const vs = ("speechSynthesis" in window) ? speechSynthesis.getVoices() : [], l = lang.toLowerCase();
+    const norm = v => (v.lang || "").replace("_", "-").toLowerCase();
+    return vs.find(v => norm(v) === l && v.localService) || vs.find(v => norm(v) === l) || vs.find(v => norm(v).startsWith(l.slice(0, 2))) || null;
+  }
+  function utter(text) {
+    const u = new SpeechSynthesisUtterance(text), lang = tr() ? "tr-TR" : "en-US", v = voiceFor(lang);
+    u.lang = lang; if (v) u.voice = v; u.volume = 1;
+    return u;
+  }
+  // iPhone sometimes drops a sentence that is started right after cancel(), so wait a moment in that case
+  function speakNow(u) {
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(() => speechSynthesis.speak(u), 150); }
+    else speechSynthesis.speak(u);
+    if (speechSynthesis.paused) speechSynthesis.resume();
   }
   function testVoice() {
     unlockSound();
     const st = document.getElementById("voiceStatus"), info = [];
-    try { tone(784, 0.05, 0.4, 0.5, "triangle"); tone(1047, 0.25, 0.5, 0.5, "triangle"); info.push("audio " + (audioCtx ? audioCtx.state : "none")); } catch (e) { info.push("audio error"); }
-    if (!("speechSynthesis" in window)) { st.textContent = T("This browser cannot speak.") + " (" + info.join(", ") + ")"; return; }
-    const u = new SpeechSynthesisUtterance(tr() ? "Bu bir ses denemesidir. Beni duyabiliyorsan konuşma çalışıyor." : "This is a sound test. If you can hear me, speaking works.");
-    u.lang = tr() ? "tr-TR" : "en-US"; u.volume = 1;
-    u.onstart = () => { st.textContent = T("Speaking now...") + " (" + info.join(", ") + ")"; };
-    u.onerror = e => { st.textContent = T("Speaking failed:") + " " + (e.error || "?") + " (" + info.join(", ") + ")"; };
-    u.onend = () => { st.textContent = T("Done. Did you hear the tone and the voice?") + " (" + info.join(", ") + ")"; };
-    setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, 900);
+    const status = msg => { st.textContent = T(msg) + " (" + info.join(", ") + ")"; };
     st.textContent = T("Playing...");
+    playClip("Ok");
+    setTimeout(() => {
+      info.push("media " + (mediaOk ? "on" : "off"), "audio " + (audioCtx ? audioCtx.state : "none"));
+      if (!("speechSynthesis" in window)) { status("This browser cannot speak."); return; }
+      const u = utter(tr() ? "Bu bir ses denemesidir. Beni duyabiliyorsan konuşma çalışıyor." : "This is a sound test. If you can hear me, speaking works.");
+      info.push("voice " + (u.voice ? u.voice.lang : "default"));
+      u.onstart = () => status("Speaking now...");
+      u.onerror = e => { st.textContent = T("Speaking failed:") + " " + (e.error || "?") + " (" + info.join(", ") + ")"; };
+      u.onend = () => status("Done. Did you hear the tone and the voice?");
+      speakNow(u);
+      status("Playing...");
+    }, 900);
   }
-  function soundReady() { return !!audioCtx && audioCtx.state === "running"; }
+  function soundReady() { return mediaOk || (!!audioCtx && audioCtx.state === "running"); }
   function renderSoundBanner() {
     const b = document.getElementById("soundBanner");
     if (b) b.classList.toggle("show", !soundReady());
   }
-  document.addEventListener("pointerdown", unlockSound, { passive: true });
-  document.addEventListener("touchend", unlockSound, { passive: true });
-  document.addEventListener("visibilitychange", () => { if (audioCtx && document.visibilityState === "visible") audioCtx.resume().then(renderSoundBanner, renderSoundBanner); });
+  ["touchend", "click", "keydown"].forEach(t => document.addEventListener(t, unlockSound, { passive: true, capture: true }));
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (audioCtx) audioCtx.resume().then(renderSoundBanner, renderSoundBanner);
+    if (mediaEl && mediaEl.paused) mediaEl.play().then(() => { mediaOk = true; renderSoundBanner(); }, () => { mediaOk = false; renderSoundBanner(); });
+  });
 
   // ---------- speaking out loud in the room ----------
   let speakTimer = null;
@@ -959,14 +1051,13 @@
     stopSpeaking();
     if (profile().soundSensitive || !("speechSynthesis" in window)) return;
     const say = () => {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = tr() ? "tr-TR" : "en-US"; u.rate = 0.95; u.volume = 1;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
+      const u = utter(text); u.rate = 0.95;
+      speakNow(u);
     };
     say(); speakTimer = setInterval(say, 15000);
   }
   function stopSpeaking() {
-    clearInterval(speakTimer); speakTimer = null;
+    clearInterval(speakTimer); speakTimer = null; stopClip();
     if ("speechSynthesis" in window) speechSynthesis.cancel();
   }
   function roomText() {
@@ -1092,6 +1183,7 @@
     renderCountdown(left);
     show("countdown");
     if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+    if (!p.soundSensitive) playClip("Chime", 5);          // iPhone cannot vibrate from a web page, so ring softly
     timer = setInterval(() => {
       left -= 1; renderCountdown(left);
       if (left % 5 === 0 && navigator.vibrate) navigator.vibrate(300);
@@ -1116,6 +1208,7 @@
   let alertMessage = "";
   function sendAlert() {
     const p = profile(), test = reason === "test";
+    stopClip();
     updateLog(eventId, { outcome: test ? "practice finished" : "people alerted" });
     const no = p.emergencyNo || "112", call = document.getElementById("callBtn");
     call.href = "tel:" + no.replace(/[^0-9+]/g, "");
@@ -1670,7 +1763,7 @@
     if (navigator.vibrate) navigator.vibrate(kind === "emergency" ? [800, 300, 800, 300, 800] : [400, 200, 400]);
   }
   function unlockAudio() { unlockSound(); }
-  // a soft but clear tone: wave type, start time from now, length, volume
+  // Web Audio fallback: a soft but clear tone: frequency, start time from now, length, volume, wave type
   function tone(f, at, d, vol = 0.5, type = "sine") {
     if (!audioCtx) return;
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -1679,22 +1772,17 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.05);
   }
-  const SOUND_PATTERNS = {
-    // rising three-note chime
-    Chime: () => { [1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.18, 0.6, 0.45, "triangle")); return 1.1; },
-    // two bell strokes with a metallic overtone
-    Bell: () => { [[880, 0], [660, 0.55]].forEach(([f, at]) => { tone(f, at, 1.2, 0.5); tone(f * 2.76, at, 0.5, 0.12); }); return 1.8; },
-    // three short warm pulses
-    Pulse: () => { [0, 0.22, 0.44].forEach(at => tone(523, at, 0.16, 0.5)); return 0.8; }
-  };
-  function playSound() { const c = cgProfile() || {}; return (SOUND_PATTERNS[c.sound] || SOUND_PATTERNS.Chime)(); }
+  function toneNotes(name) { (SOUND_NOTES[name] || []).forEach(n => tone(...n)); }
+  function chosenSound() { const c = cgProfile() || {}; return SOUND_NOTES[c.sound] && c.sound !== "Ok" ? c.sound : "Chime"; }
+  function playSound() { playClip(chosenSound()); }
+  // keeps ringing until answered: the sound loops inside the <audio> element, so it does not need timers
   function ring(kind) {
     clearInterval(ringTimer);
-    if (kind === "ok") { tone(784, 0, 0.5, 0.35, "triangle"); tone(1047, 0.15, 0.6, 0.35, "triangle"); return; }
-    playSound();
-    if (kind === "test" || kind === "aura") return;
-    ringTimer = setInterval(playSound, kind === "emergency" ? 2000 : 3500);     // keeps ringing until answered
+    if (kind === "ok") { playClip("Ok"); return; }
+    if (kind === "test" || kind === "aura") { playSound(); return; }
+    playClip(chosenSound(), kind === "emergency" ? 2 : 3.5);
   }
+  function stopRing() { clearInterval(ringTimer); stopClip(); }
   function callScript(sec) {
     const c = cgProfile(), n = c.patientName || T("the person I look after"), L = c.lastLoc, min = Math.max(1, Math.round(sec / 60));
     const at = new Date(cgAlertAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -1712,9 +1800,9 @@
   async function cgCopyScript() {
     try { await navigator.clipboard.writeText(document.getElementById("cgScript").textContent); } catch (e) {}
   }
-  function cgTestSound() { unlockAudio(); clearInterval(ringTimer); playSound(); }
+  function cgTestSound() { unlockAudio(); stopRing(); playSound(); }
   async function cgComing() {
-    clearInterval(ringTimer);
+    stopRing();
     const c = cgProfile(), name = c.myName || T("Someone");
     const btn = document.getElementById("cgComing");
     try {
@@ -1722,7 +1810,7 @@
       btn.textContent = T("They know you are coming");
     } catch (e) { btn.textContent = T("Could not send. Check the internet connection."); }
   }
-  function cgDismiss() { clearInterval(ringTimer); clearInterval(cgTick); document.getElementById("cgComing").textContent = T("I'm coming"); cgHomeOpen(); }
+  function cgDismiss() { stopRing(); clearInterval(cgTick); document.getElementById("cgComing").textContent = T("I'm coming"); cgHomeOpen(); }
 
   // ---------- small logo next to the brand name on every screen ----------
   const MARK = document.querySelector("#splash .mark").outerHTML.replace('class="mark"', 'class="mini"')
