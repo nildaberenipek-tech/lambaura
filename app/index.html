@@ -87,7 +87,7 @@
 
     /* splash */
     #splash { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; align-items: center; justify-content: center;
-              transition: opacity .5s ease; }
+              transition: opacity .6s ease; }
     #splash.hide { opacity: 0; pointer-events: none; }
     #splash .mark { animation: grow 0.9s cubic-bezier(.2, .8, .2, 1) both; }
     #splash .words { margin-left: 14px; animation: slide 0.8s .35s cubic-bezier(.2, .8, .2, 1) both; }
@@ -1896,7 +1896,11 @@
   else if (!profile().role && !profile().szType) show("role");
   else profile().szType ? goHome() : openSettings();
   const calmNow = profile().calm || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  setTimeout(() => document.getElementById("splash").classList.add("hide"), calmNow ? 300 : 1700);
+  // about two and a half seconds, so the logo and slogan can be read; with calm display or reduced motion there is
+  // no animation, but the logo still stays two seconds. A tap skips it.
+  const splash = document.getElementById("splash"), hideSplash = () => splash.classList.add("hide");
+  splash.addEventListener("click", hideSplash);
+  setTimeout(hideSplash, calmNow ? 2000 : 2600);
 </script>
 </body>
 </html>
