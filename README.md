@@ -107,6 +107,8 @@ Baselines and alternatives tried on training patients (5-fold CV grouped by pati
 - **Patient-level split**, seed 42, stratified by whether a patient had a tonic-clonic seizure:
   94 training patients (707 seizures, 44 tonic-clonic) / 31 test patients (176 seizures, 11 tonic-clonic).
   Saved in `configs/split.json` on day 1. Test patients were never used for training or tuning.
+  Not every recording has a motion file: 87 of the 94 training patients and 30 of the 31 test patients
+  have motion data (the 31st, sub-090, has none). So the model was trained on 87 patients and tested on 30.
 - **Event matching:** a seizure counts as detected if an alarm goes off between 30 s before its onset and
   60 s after its end; every other alarm is a false alarm. Windows during impedance checks are ignored.
 - **Metrics:** sensitivity per seizure, false alarms per 24 h, latency from onset; by seizure type and
@@ -126,6 +128,11 @@ Phone motion model (`app/model.json`, the exact model the app runs), app default
 | Non-motor or unknown | 5 / 74 | 7 % [0-13] | 61 s |
 | All seizures | 27 / 172 | 16 % [10-23] | 51 s |
 | During sleep | 14 / 53 | 26 % [15-50] | 51 s |
+
+**Tonic-clonic seizures during sleep: 4 / 4 detected** (latency 35-56 s). The "During sleep" row is mostly
+focal seizures: 49 of the 53 are not tonic-clonic. Of the 11 tonic-clonic seizures, 4 were during sleep,
+5 awake and 2 unknown. One of the 4 is the sub-024 night described under "Deviations". Counted from
+`results/final_test_per_seizure.csv`; 4 seizures are too few for a confidence interval.
 
 **False alarms: 2.15 per 24 h [1.45-3.05]** (261 in 2,909 h; the training-set target was 2).
 
