@@ -887,7 +887,9 @@
   }
   function messageUrl(kind, text, phone = "") {
     const digits = phone.replace(/[^0-9+]/g, "");
-    return kind === "sms" ? "sms:" + digits + "?&body=" + encodeURIComponent(text)
+    // iPhone wants "sms:number&body=", Android wants "sms:number?body="
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    return kind === "sms" ? "sms:" + digits + (ios ? "&body=" : "?body=") + encodeURIComponent(text)
                           : "https://wa.me/" + digits.replace("+", "") + "?text=" + encodeURIComponent(text);
   }
   // Opening the message app from code (not from a tapped link) makes iPhone ask "Open in Messages?" first.
