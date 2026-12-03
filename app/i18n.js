@@ -356,6 +356,10 @@
     "Tap here to turn on the alarm sound.": "Alarm sesini açmak için buraya dokun.",
 
     "Test sound and voice": "Sesi ve konuşmayı dene",
+    "Mark: test starts now": "İşaretle: deneme şimdi başlıyor",
+    "Download test recording": "Test kaydını indir",
+    "Delete test recording": "Test kaydını sil",
+    "Delete the test recording on this phone?": "Bu telefondaki test kaydı silinsin mi?",
     "Tap a button below to send the message.": "Mesajı göndermek için aşağıdaki butonlardan birine dokun.",
     "Voice": "Konuşma sesi",
     "Best available": "En iyisi (otomatik)",

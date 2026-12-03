@@ -503,6 +503,13 @@
     <p class="note" id="wakeNote" style="margin-top:20px">Keep the phone charging and the volume up. The screen stays on but dark.</p>
     <label class="chip" style="margin-top:28px;display:inline-block"><input type="checkbox" id="nightTest" onchange="renderNightTest()"><span>Test night</span></label>
     <p class="note" id="nightTestNote">For a home test: alarms are only counted, nobody is woken up or messaged.</p>
+    <div id="bedTools" style="display:none">
+      <button class="btn btn-soft" style="margin-top:8px" onclick="bedMarkNow()">Mark: test starts now</button>
+      <p class="note" id="bedMarkNote"></p>
+      <button class="btn btn-soft" onclick="bedDownload()">Download test recording</button>
+      <p class="note" id="bedCount"></p>
+      <button class="link" onclick="bedClear()">Delete test recording</button>
+    </div>
     <label class="chip" style="margin-top:16px;display:inline-block"><input type="checkbox" id="demoSens" onchange="if (this.checked) { document.getElementById('nightTest').checked = false; renderNightTest(); }"><span>Demo mode</span></label>
     <p class="note">For showing the app: it alarms at a 50% score, so shaking the phone can set it off. Not for real use.</p>
     <button class="btn btn-soft" style="margin-top:12px" onclick="startCountdown('demo')">Simulate a seizure</button>
@@ -679,6 +686,7 @@
     if (!MODEL || !window.BesideDetector) return null;
     return new BesideDetector.Detector(MODEL, {
       onWindow: w => {
+        if (watching && document.getElementById("nightTest").checked) bedRecord(w);
         detector.threshold = document.getElementById("demoSens").checked ? 0.5
           : Date.now() < highAttentionUntil ? MODEL.thresholds.high_attention : MODEL.thresholds.default;
         const learning = !Number.isFinite(w.features.rel_band);
@@ -700,6 +708,36 @@
     });
   }
 
+  // ---------- test recording (test night and bed tests) ----------
+  // Every 5 s window while Test night is on: time, score, raw movement (std and 2-8 Hz power of the
+  // movement signal), movement relative to the last hour, alarm, and a mark number the user can set
+  // ("movement starts now"). Downloaded as a spreadsheet to compare, for example, a phone on the chest
+  // with a phone on the mattress during the same imitated seizure movements.
+  let bedRec = load("bedRec", []), bedMark = 0, bedMarkPending = 0;
+  function bedRecord(w) {
+    const r = v => Number.isFinite(v) ? +v.toPrecision(5) : "";
+    bedRec.push([Date.now(), r(w.p), r(w.base.std), r(w.base.band_pow), r(w.features.rel_band), w.alarm ? 1 : 0, bedMarkPending || ""]);
+    bedMarkPending = 0;
+    if (bedRec.length % 12 === 0) { store("bedRec", bedRec); renderNightTest(); }
+  }
+  function bedMarkNow() {
+    bedMark = Math.max(bedMark, ...bedRec.map(x => +x[6] || 0)) + 1; bedMarkPending = bedMark;
+    document.getElementById("bedMarkNote").textContent = (tr() ? "İşaret " : "Mark ") + bedMark + " " + timeNow();
+  }
+  function bedClear() {
+    if (bedRec.length && !confirm(T("Delete the test recording on this phone?"))) return;
+    bedRec = []; bedMark = 0; store("bedRec", bedRec); renderNightTest();
+  }
+  async function bedDownload() {
+    store("bedRec", bedRec);
+    const rows = [["time", "seconds", "score", "move_std", "move_power_2_8hz", "move_vs_last_hour", "alarm", "mark"]];
+    const t0 = bedRec.length ? bedRec[0][0] : 0;
+    bedRec.forEach(x => rows.push([new Date(x[0]).toISOString(), ((x[0] - t0) / 1000).toFixed(1), ...x.slice(1)]));
+    const f = new File([rows.map(r => r.join(",")).join("\r\n")], "lambaura-test-" + new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-") + ".csv", { type: "text/csv" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ title: "Lambaura test", files: [f] }); } catch (e) {} return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click();
+  }
+
   let nightAlarms = 0;
   function renderNightTest() {
     const on = document.getElementById("nightTest").checked;
@@ -707,6 +745,9 @@
     document.getElementById("nightTestNote").textContent = on
       ? (tr() ? `Test gecesi açık. Bu gece sayılan alarm: ${nightAlarms}` : `Test night is on. Alarms counted tonight: ${nightAlarms}`)
       : T("For a home test: alarms are only counted, nobody is woken up or messaged.");
+    document.getElementById("bedTools").style.display = on ? "block" : "none";
+    document.getElementById("bedCount").textContent = tr() ? `Kayıtta ${bedRec.length} pencere (${Math.round(bedRec.length * 5 / 60)} dk)`
+                                                          : `${bedRec.length} windows recorded (${Math.round(bedRec.length * 5 / 60)} min)`;
   }
 
   // ---------- navigation and storage ----------
@@ -1529,7 +1570,7 @@
                  T(e.med || ""), e.stress, e.sleep, e.share === "all" ? e.text : ""]);
     });
     const csv = "﻿" + rows.map(r => r.map(q).join(",")).join("\r\n");
-    return new File([csv], "beside-report-" + new Date().toLocaleDateString("en-CA") + ".csv", { type: "text/csv" });
+    return new File([csv], "lambaura-report-" + new Date().toLocaleDateString("en-CA") + ".csv", { type: "text/csv" });
   }
   function downloadCsv() {
     const f = csvFile(), a = document.createElement("a");
