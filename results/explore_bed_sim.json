@@ -1,0 +1,96 @@
+{
+ "note": "exploratory, training patients only, model trained on them; NOT test results",
+ "threshold": 0.9473648071289062,
+ "rows": [
+  {
+   "movement_gain": 1.0,
+   "noise_mg": 0.0,
+   "tonic_clonic_detected": 35,
+   "tonic_clonic": 41,
+   "median_latency_s": 50.0,
+   "fa_per_24h": 1.66,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.3,
+   "noise_mg": 0.0,
+   "tonic_clonic_detected": 34,
+   "tonic_clonic": 41,
+   "median_latency_s": 49.5,
+   "fa_per_24h": 1.87,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.3,
+   "noise_mg": 1.0,
+   "tonic_clonic_detected": 28,
+   "tonic_clonic": 41,
+   "median_latency_s": 58.0,
+   "fa_per_24h": 0.35,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.3,
+   "noise_mg": 3.0,
+   "tonic_clonic_detected": 3,
+   "tonic_clonic": 41,
+   "median_latency_s": 39.0,
+   "fa_per_24h": 0.07,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.1,
+   "noise_mg": 0.0,
+   "tonic_clonic_detected": 33,
+   "tonic_clonic": 41,
+   "median_latency_s": 49.0,
+   "fa_per_24h": 0.76,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.1,
+   "noise_mg": 1.0,
+   "tonic_clonic_detected": 3,
+   "tonic_clonic": 41,
+   "median_latency_s": 44.0,
+   "fa_per_24h": 0.07,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.1,
+   "noise_mg": 3.0,
+   "tonic_clonic_detected": 0,
+   "tonic_clonic": 41,
+   "median_latency_s": NaN,
+   "fa_per_24h": 0.0,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.03,
+   "noise_mg": 0.0,
+   "tonic_clonic_detected": 30,
+   "tonic_clonic": 41,
+   "median_latency_s": 51.5,
+   "fa_per_24h": 0.55,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.03,
+   "noise_mg": 1.0,
+   "tonic_clonic_detected": 0,
+   "tonic_clonic": 41,
+   "median_latency_s": NaN,
+   "fa_per_24h": 0.0,
+   "hours": 346.9
+  },
+  {
+   "movement_gain": 0.03,
+   "noise_mg": 3.0,
+   "tonic_clonic_detected": 0,
+   "tonic_clonic": 41,
+   "median_latency_s": NaN,
+   "fa_per_24h": 0.0,
+   "hours": 346.9
+  }
+ ]
+}

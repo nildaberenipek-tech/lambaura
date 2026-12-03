@@ -203,6 +203,34 @@ touched. These are not test results, and some of them did not work.
   (0.945-0.949) and so did detection. The per-patient test results point elsewhere: 3 of 30 patients
   produced a third of all false alarms, so adapting to each person's own nights looks more promising.
 
+### Phone on the bed instead of a sensor on the chest (simulation)
+
+The model was trained on a chest sensor; the app runs on a phone lying on the bed. A mattress passes on
+only part of the body's movement, and a phone sensor adds its own noise. We simulated both on the 41
+tonic-clonic seizures of the training patients (39 recordings, 347 h; `src/explore_bed_sim.py`,
+`results/explore_bed_sim.json`): only a fraction ("gain") of the movement is kept, posture is kept,
+and white noise (in milli-g per axis) is added. Same features, model, threshold and alarm rule as the app.
+
+| Movement reaching the phone | Added sensor noise | Tonic-clonic detected | False alarms / 24 h |
+|---|---|---|---|
+| 100 % (chest, as recorded) | none | 35/41 | 1.66 |
+| 30 % | none | 34/41 | 1.87 |
+| 10 % | none | 33/41 | 0.76 |
+| 3 % | none | 30/41 | 0.55 |
+| 30 % | 1 mg | 28/41 | 0.35 |
+| 10 % | 1 mg | 3/41 | 0.07 |
+| 30 % | 3 mg | 3/41 | 0.07 |
+| 10 % or 3 % | 3 mg | 0/41 | 0 |
+
+- A weaker signal alone hardly matters: the features are relative to the person's own last hour, so a
+  smaller scale cancels out. What breaks detection is **the movement sinking into the sensor's noise**.
+  So the question for the phone is not "how much weaker", but "how far above its own noise floor".
+- The model was trained on these patients, so the first row is optimistic; the trend is the result.
+  A mattress also changes the shape of the movement, which this cannot simulate.
+- This is why the next step is a measured one: the app's Test night mode now records the score and the
+  raw movement of every 5 s window, so a phone on the chest and a phone on the bed can be compared
+  during the same movements.
+
 
 
 ## Limitations
@@ -210,7 +238,9 @@ touched. These are not test results, and some of them did not work.
 - **Small target group.** Only 55 of 883 SeizeIT2 seizures are tonic-clonic; 11 in our test set.
 - **Hospital, chest sensor.** Recorded in epilepsy monitoring units, with the sensor taped to the chest.
   Patients were often awake and moving in a hospital, which differs from a bedroom at night. A phone on a
-  mattress sees a damped signal; we have not measured how much worse it is.
+  mattress sees a damped signal; we have not measured how much worse it is. A simulation (see
+  "Phone on the bed") shows detection holds while the movement stays well above the phone's sensor
+  noise and collapses below it.
 - **No home data.** False alarms at home, at night, are unknown. Our 2.15 per 24 h includes daytime.
 - **Who is in the data.** SeizeIT2 lists sex but not age or ethnicity in its public participant file; we
   cannot say whether children or older adults are represented. Not validated for children.
