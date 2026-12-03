@@ -915,8 +915,9 @@
   // "unlocks" sound. All alarm sounds are made here as small WAV files and played through one <audio>
   // element. An <audio> element is media, so the silent switch does not mute it, and once a tap has started
   // it, it can play again later without a tap (for example when an alert arrives at night). Between sounds
-  // it plays silence on a loop so iPhone keeps it ready. Web Audio is kept only as a fallback.
-  let audioCtx = null, speechUnlocked = false, mediaEl = null, mediaOk = false, mediaClip = "";
+  // nothing plays: a page that keeps sound running makes iPhone ask "Open this page in Messages?" when an
+  // SMS link is tapped. Web Audio is kept only as a fallback, and is paused between sounds for the same reason.
+  let audioCtx = null, ctxPrimed = false, speechUnlocked = false, mediaEl = null, mediaOk = false, mediaClip = "";
   const SR = 22050, clipCache = {};
   function wavUrl(x) {
     const n = x.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
@@ -951,6 +952,8 @@
     Bell: [[880, 0, 1.2, 0.5, "sine"], [880 * 2.76, 0, 0.5, 0.12, "sine"], [660, 0.55, 1.2, 0.5, "sine"], [660 * 2.76, 0.55, 0.5, 0.12, "sine"]],
     // three short warm pulses
     Pulse: [[523, 0, 0.16, 0.5, "sine"], [523, 0.22, 0.16, 0.5, "sine"], [523, 0.44, 0.16, 0.5, "sine"]],
+    // "Are you OK?": two notes going up and down without a break, looped until the person answers
+    Wake: [[880, 0, 0.28, 0.5, "triangle"], [1175, 0.3, 0.28, 0.5, "triangle"], [880, 0.6, 0.28, 0.5, "triangle"], [1175, 0.9, 0.28, 0.5, "triangle"]],
     // two soft rising notes: "all OK", and the sound test
     Ok: [[784, 0, 0.5, 0.35, "triangle"], [1047, 0.15, 0.6, 0.35, "triangle"]]
   };
@@ -967,9 +970,7 @@
   function silentUrl() { return clipCache.silent || (clipCache.silent = wavUrl(new Float32Array(SR))); }
   function idleMedia() {
     if (!mediaEl) return;
-    mediaClip = ""; mediaEl.loop = true;
-    if (mediaEl.src !== silentUrl()) mediaEl.src = silentUrl();
-    mediaEl.play().catch(() => {});
+    mediaClip = ""; mediaEl.loop = false; mediaEl.pause();
   }
   // plays a sound through the <audio> element; falls back to Web Audio if iPhone refuses
   function playClip(name, period) {
@@ -988,16 +989,20 @@
         mediaEl.setAttribute("playsinline", ""); mediaEl.preload = "auto";
         mediaEl.addEventListener("ended", idleMedia);
         document.body.appendChild(mediaEl);
-        mediaEl.src = silentUrl(); mediaEl.loop = true;
       }
-      if (mediaEl.paused) mediaEl.play().then(() => { mediaOk = true; renderSoundBanner(); }, () => {});
-      else mediaOk = true;
+      // play one second of silence inside the tap; after that iPhone lets this element play without a tap
+      if (!mediaOk && !mediaClip) {
+        mediaEl.loop = false; mediaEl.src = silentUrl();
+        mediaEl.play().then(() => { mediaOk = true; renderSoundBanner(); }, () => {});
+      }
     } catch (err) {}
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state !== "running") audioCtx.resume().then(renderSoundBanner, () => {});
-      const b = audioCtx.createBuffer(1, 1, 22050), src = audioCtx.createBufferSource();
-      src.buffer = b; src.connect(audioCtx.destination); src.start(0);
+      if (!ctxPrimed) {
+        audioCtx.resume().then(() => { ctxPrimed = true; setTimeout(() => audioCtx.suspend(), 500); renderSoundBanner(); }, () => {});
+        const b = audioCtx.createBuffer(1, 1, 22050), src = audioCtx.createBufferSource();
+        src.buffer = b; src.connect(audioCtx.destination); src.start(0);
+      }
     } catch (err) {}
     // speech is unlocked by speaking once inside a finished tap; a finger going down is not enough
     try {
@@ -1066,27 +1071,22 @@
       status("Playing...");
     }
   }
-  function soundReady() { return mediaOk || (!!audioCtx && audioCtx.state === "running"); }
+  function soundReady() { return mediaOk || ctxPrimed; }
   function renderSoundBanner() {
     const b = document.getElementById("soundBanner");
     if (b) b.classList.toggle("show", !soundReady());
   }
   // iPhone only accepts the first spoken sentence inside a "click", so taps are handled on click as well.
-  // Taps on message and call links are left completely alone, and the silent sound is paused for them:
-  // any sound work during that tap makes iPhone ask "Open this page in Messages?" instead of opening it.
-  // When the person comes back to Lambaura, the visibilitychange handler below starts the sound again.
+  // Taps on message and call links are left completely alone: sound work during that tap can make iPhone
+  // ask "Open this page in Messages?" instead of opening it.
   const isAppLink = e => e.target.closest && e.target.closest('[data-msg], a[href^="tel:"], a[href^="sms:"]');
   ["touchend", "mousedown", "keydown", "click"].forEach(t => document.addEventListener(t, e => {
     if (isAppLink(e)) return;
     unlockSound(e);
   }, { passive: true }));
-  ["touchstart", "mousedown"].forEach(t => document.addEventListener(t, e => {
-    if (isAppLink(e) && mediaEl && !mediaClip) { mediaEl.pause(); mediaOk = false; }
-  }, { passive: true, capture: true }));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
-    if (audioCtx) audioCtx.resume().then(renderSoundBanner, renderSoundBanner);
-    if (mediaEl && mediaEl.paused) mediaEl.play().then(() => { mediaOk = true; renderSoundBanner(); }, () => { mediaOk = false; renderSoundBanner(); });
+    renderSoundBanner();
   });
 
   // ---------- speaking out loud in the room ----------
@@ -1227,7 +1227,7 @@
     renderCountdown(left);
     show("countdown");
     if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
-    if (!p.soundSensitive) playClip("Chime", 5);          // iPhone cannot vibrate from a web page, so ring softly
+    if (!p.soundSensitive) playClip("Wake", 1.2);         // rings until the person answers; iPhone cannot vibrate from a web page
     timer = setInterval(() => {
       left -= 1; renderCountdown(left);
       if (left % 5 === 0 && navigator.vibrate) navigator.vibrate(300);
@@ -1818,8 +1818,13 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.start(t); o.stop(t + d + 0.05);
   }
-  function toneNotes(name) { (SOUND_NOTES[name] || []).forEach(n => tone(...n)); }
-  function chosenSound() { const c = cgProfile() || {}; return SOUND_NOTES[c.sound] && c.sound !== "Ok" ? c.sound : "Chime"; }
+  function toneNotes(name) {
+    if (!audioCtx) return;
+    audioCtx.resume().catch(() => {});
+    (SOUND_NOTES[name] || []).forEach(n => tone(...n));
+    clearTimeout(toneNotes.t); toneNotes.t = setTimeout(() => audioCtx.suspend(), 3000);
+  }
+  function chosenSound() { const c = cgProfile() || {}; return SOUND_NOTES[c.sound] && !["Ok", "Wake"].includes(c.sound) ? c.sound : "Chime"; }
   function playSound() { playClip(chosenSound()); }
   // keeps ringing until answered: the sound loops inside the <audio> element, so it does not need timers
   function ring(kind) {
