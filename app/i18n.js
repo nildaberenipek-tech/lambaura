@@ -353,6 +353,9 @@
     "For a home test: alarms are only counted, nobody is woken up or messaged.": "Ev testi için: alarmlar sadece sayılır, kimse uyandırılmaz, kimseye mesaj gitmez.",
     "Test night: alarm": "Test gecesi: alarm",
 
+    "Sound is off.": "Ses kapalı.",
+    "Tap here so this phone can ring.": "Bu telefonun çalabilmesi için buraya dokun.",
+
     "Dr. ...": "Dr. ..."
   };
 

@@ -253,6 +253,9 @@
       <div class="small muted" id="cgLastLoc"></div>
     </div>
   </div>
+  <div class="banner" id="soundBanner" onclick="unlockSound()" style="cursor:pointer">
+    <strong>Sound is off.</strong> <span class="small">Tap here so this phone can ring.</span>
+  </div>
   <div class="card">
     <p class="small">Keep this screen open and the volume up. When something happens, this phone will ring and show what to do.</p>
     <label>Alarm sound</label>
@@ -896,6 +899,47 @@
   }
   function whoName() { return profile().myName || (tr() ? "Bu kişi" : "This person"); }
 
+  // ---------- sound on iPhone ----------
+  // iPhone only lets a web page make sound if the sound was first started by a tap. So every tap on the page
+  // quietly "unlocks" sound: a silent Web Audio buffer, a silent looping <audio> element (this also puts the
+  // page in the media category, so the silent switch does not mute it), and an empty spoken sentence.
+  let audioCtx = null, speechUnlocked = false, silentEl = null;
+  function silentWavUrl() {
+    const n = 8000, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  }
+  function unlockSound() {
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume();
+      const b = audioCtx.createBuffer(1, 1, 22050), src = audioCtx.createBufferSource();
+      src.buffer = b; src.connect(audioCtx.destination); src.start(0);
+    } catch (e) {}
+    try {
+      if (!silentEl) { silentEl = new Audio(silentWavUrl()); silentEl.loop = true; silentEl.setAttribute("playsinline", ""); }
+      if (silentEl.paused) silentEl.play().catch(() => {});
+    } catch (e) {}
+    try {
+      if (!speechUnlocked && "speechSynthesis" in window) {
+        const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); speechUnlocked = true;
+      }
+    } catch (e) {}
+    setTimeout(renderSoundBanner, 300);
+  }
+  function soundReady() { return !!audioCtx && audioCtx.state === "running"; }
+  function renderSoundBanner() {
+    const b = document.getElementById("soundBanner");
+    if (b) b.classList.toggle("show", !soundReady());
+  }
+  document.addEventListener("pointerdown", unlockSound, { passive: true });
+  document.addEventListener("touchend", unlockSound, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (audioCtx && document.visibilityState === "visible") audioCtx.resume().then(renderSoundBanner, renderSoundBanner); });
+
   // ---------- speaking out loud in the room ----------
   let speakTimer = null;
   function speakLoop(text) {
@@ -944,6 +988,7 @@
   }
   document.addEventListener("visibilitychange", () => { if (watching && document.visibilityState === "visible") keepAwake(); });
   async function startSleep() {
+    unlockSound();
     if (typeof DeviceMotionEvent !== "undefined" && DeviceMotionEvent.requestPermission) {
       try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
     }
@@ -1479,7 +1524,7 @@
   }
 
   // ---------- family app: caregiver mode ----------
-  let cgES = null, audioCtx = null, ringTimer = null, cgLast = null;
+  let cgES = null, ringTimer = null, cgLast = null;
   function cgProfile() { return load("caregiver", null); }
   function chooseRole(r) {
     const p = profile(); p.role = r; store("profile", p);
@@ -1509,7 +1554,7 @@
     document.getElementById("cgAvatar").textContent = (c.patientName || "?").trim().charAt(0).toUpperCase() || "?";
     chips("cgSound", SOUNDS, true, [c.sound || "Chime"]);
     document.querySelectorAll("#cgSound input").forEach(i => i.onchange = () => { const x = cgProfile(); x.sound = i.value; store("caregiver", x); cgTestSound(); });
-    cgRenderStatus(); cgRenderLog(); show("cgHome"); keepAwake(); cgConnect();
+    cgRenderStatus(); cgRenderLog(); show("cgHome"); keepAwake(); cgConnect(); renderSoundBanner();
   }
   function whereText(c) {
     const L = c.lastLoc, tm = L ? new Date(L.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1611,9 +1656,7 @@
     ring(kind);
     if (navigator.vibrate) navigator.vibrate(kind === "emergency" ? [800, 300, 800, 300, 800] : [400, 200, 400]);
   }
-  function unlockAudio() {
-    try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch (e) {}
-  }
+  function unlockAudio() { unlockSound(); }
   // a soft but clear tone: wave type, start time from now, length, volume
   function tone(f, at, d, vol = 0.5, type = "sine") {
     if (!audioCtx) return;
